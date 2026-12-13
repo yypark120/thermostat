@@ -37,13 +37,14 @@ async function main() {
     el('div', { className: 'sparkcap k' }, el('span', { textContent: 'Today' }), el('span', { textContent: '2 weeks' })),
     flag ? el('div', { className: 'flag', textContent: flag }) : null));
 
-  body.append(
+  // Filter out the missing update note: DOM append() would print a null as the text "null".
+  body.append(...[
     el('button', { className: 'go', onclick: () => open('#overview') }, el('span', { textContent: 'Open Thermostat' }), el('kbd', { textContent: '⌥⇧T' })),
     update?.status === 'available' ? el('div', { className: 'upd' }, el('a', { href: UPDATE_HELP_URL, target: '_blank', textContent: `Thermostat ${update.latest} is available · How to update` })) : null,
     el('div', { className: 'pf' },
       el('button', { textContent: 'Updates', onclick: () => open('#updates') }), '·',
       el('button', { textContent: 'Settings', onclick: () => open('#settings') }), '·',
-      el('button', { textContent: 'Courses & syllabi', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html?step=courses') }); window.close(); } })));
+      el('button', { textContent: 'Courses & syllabi', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html?step=courses') }); window.close(); } }))].filter(Boolean));
 }
 
 main();
