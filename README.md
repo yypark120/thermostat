@@ -13,7 +13,7 @@ Version 2.0.1. See [CHANGELOG.md](CHANGELOG.md).
 <td><img src="docs/screenshots/canvas.png" alt="The Canvas dashboard with the mini thermostat in the bottom right corner, reading 100 degrees: Full boil this week"></td>
 </tr></table>
 
-The screenshots show a real Fall 2026 course load.
+The screenshots use one real term's due dates and grade weights, with generic course names and assignment titles.
 
 ## Install
 
