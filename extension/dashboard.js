@@ -1,3 +1,4 @@
+import { UPDATE_HELP_URL } from './updates.js';
 import { ORIGIN } from './canvas.js';
 import { DEFAULT_KINDS, dailyLoad, weeklyLoad, levelFn, crunchWeeks, dayKey, addDays, weekKeyOf } from './score.js';
 import { mergeSyllabus, syncCourse, weightSource } from './syllabus.js';
@@ -775,7 +776,6 @@ function renderSettings(settings, snapshot) {
       el('label', { className: 'r hrsbox' }, input, el('span', { textContent: 'h/week' }))));
   }
   if (!snapshot?.courses.length) box.append(el('div', { className: 'empty', textContent: 'No courses are being tracked.' }));
-  $('ver').textContent = `Thermostat ${chrome.runtime.getManifest().version}. Everything stays in this browser.`;
 }
 
 async function saveSetting(patch) {
@@ -868,6 +868,31 @@ $('resetOverrides').addEventListener('click', () => askReset('reset-all'));
 $('resetCancel').addEventListener('click', closeReset);
 $('resetGo').addEventListener('click', () => { const a = pendingReset; closeReset(); if (a) choose(a); });
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes.snapshot || changes.log || changes.syllabus || changes.choices)) load(); });
+
+// ---------- updates ----------
+// A note in the top bar when GitHub has a newer release, and the version line in Settings with a
+// manual check. The service worker does the checking (updates.js).
+function renderUpdate(u) {
+  const running = chrome.runtime.getManifest().version;
+  const note = $('updNote');
+  const available = u?.status === 'available';
+  note.hidden = !available;
+  if (available) { note.href = UPDATE_HELP_URL; note.textContent = `Version ${u.latest} is out · How to update`; }
+  const when = u?.checkedAt ? new Date(u.checkedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const state = !u ? 'Not checked yet'
+    : available ? el('span', {}, `${u.latest} is available. `, el('a', { href: UPDATE_HELP_URL, target: '_blank', rel: 'noopener', textContent: 'How to update' }))
+    : u.status === 'current' ? `Up to date · checked ${when}`
+    : `Couldn't reach GitHub · tried ${when}`;
+  const check = el('button', { className: 'lnk', textContent: 'Check for updates' });
+  check.addEventListener('click', async () => {
+    check.disabled = true; check.textContent = 'Checking…';
+    try { renderUpdate(await chrome.runtime.sendMessage({ type: 'check-updates', force: true })); } catch { check.disabled = false; check.textContent = 'Check for updates'; }
+  });
+  $('ver').replaceChildren(el('span', { textContent: `Thermostat ${running}. Everything stays in this browser.` }), el('br'), state, ' · ', check);
+}
+chrome.storage.local.get('update').then(({ update }) => renderUpdate(update));
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.update) renderUpdate(changes.update.newValue); });
+chrome.runtime.sendMessage({ type: 'check-updates', remote: true }).catch(() => {});
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 bindThemeControl();

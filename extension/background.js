@@ -5,6 +5,7 @@ import { fetchAnnouncementChanges, mergeSyllabus } from './syllabus.js';
 import { dailySeries, daysOverSetpoint } from './heat.js';
 import { computeConflicts } from './conflicts.js';
 import { buildMini } from './summary.js';
+import { compareVersions, latestRelease } from './updates.js';
 
 const ALARM = 'thermostat-refresh';
 const PERIOD_MIN = 30;
@@ -22,9 +23,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   await ensureAlarm();
   await syncMiniScript();
   updateMini();
+  checkUpdates({ remote: true });
   if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') });
 });
-chrome.runtime.onStartup.addListener(() => { ensureAlarm(); syncMiniScript(); updateMini(); });
+chrome.runtime.onStartup.addListener(() => { ensureAlarm(); syncMiniScript(); updateMini(); checkUpdates(); });
 chrome.permissions.onAdded.addListener(syncMiniScript);
 chrome.permissions.onRemoved.addListener(syncMiniScript);
 
@@ -63,13 +65,17 @@ async function syncMiniScript() {
   }
 }
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === ALARM) refresh();
+  if (a.name === ALARM) { checkUpdates(); refresh(); }
 });
 chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') openDashboard('#overview'); });
-chrome.notifications.onClicked.addListener(() => openDashboard('#updates'));
+chrome.notifications.onClicked.addListener((id) => openDashboard(id === 'thermostat-update' ? '#settings' : '#updates'));
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type === 'refresh') {
     refresh().then(reply);
+    return true;
+  }
+  if (msg?.type === 'check-updates') {
+    checkUpdates({ remote: true, force: !!msg.force }).then(reply);
     return true;
   }
   if (msg?.type === 'mini-sync') {
@@ -100,6 +106,47 @@ async function setState(state) {
 async function setBadge(text, color) {
   await chrome.action.setBadgeText({ text });
   if (color) await chrome.action.setBadgeBackgroundColor({ color });
+}
+
+// ---------- updates ----------
+// Installed from GitHub, Thermostat can't update itself the way Web Store extensions do. It can do
+// the next best thing: when newer files land in its folder (git pull, or a new release unzipped
+// over the old one) it reloads itself, and once or twice a day it asks GitHub whether a newer
+// release exists so the dashboard can say so.
+const REMOTE_EVERY_MS = 12 * 60 * 60 * 1000;
+async function checkUpdates({ remote = false, force = false } = {}) {
+  const running = chrome.runtime.getManifest().version;
+  try {
+    const onDisk = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json();
+    if (compareVersions(onDisk.version, running) !== 0) {
+      chrome.runtime.reload();
+      return { status: 'reloading', version: onDisk.version };
+    }
+  } catch {}
+  const { update } = await chrome.storage.local.get('update');
+  // Routine checks ask GitHub twice a day; opening the dashboard asks at most once a minute.
+  const wait = remote ? 60 * 1000 : REMOTE_EVERY_MS;
+  if (!force && update?.checkedAt && Date.now() - update.checkedAt < wait) return update;
+  let latest = null;
+  try { latest = await latestRelease(fetch); } catch {}
+  const next = {
+    checkedAt: Date.now(),
+    running,
+    status: !latest ? 'unknown' : compareVersions(latest.version, running) > 0 ? 'available' : 'current',
+    latest: latest?.version || '',
+    url: latest?.url || '',
+    zip: latest?.zip || '',
+    notified: update?.notified || '',
+  };
+  if (next.status === 'available' && next.notified !== next.latest) {
+    const { settings } = await chrome.storage.local.get('settings');
+    if (settings?.notifications !== false) {
+      chrome.notifications.create('thermostat-update', { type: 'basic', iconUrl: 'icons/icon128.png', title: `Thermostat ${next.latest} is available`, message: `You have ${running}. Open Thermostat → Settings to update.` });
+    }
+    next.notified = next.latest;
+  }
+  await chrome.storage.local.set({ update: next });
+  return next;
 }
 
 // One refresh at a time: the alarm, the dashboard and Canvas tabs can all ask at once.

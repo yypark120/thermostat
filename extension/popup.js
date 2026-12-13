@@ -1,3 +1,5 @@
+import { UPDATE_HELP_URL } from './updates.js';
+
 // The toolbar popup: a quick look at the temperature and the next two weeks, and the way into the
 // dashboard. Everything else lives there. Numbers come from the same `mini`
 // summary the Canvas floater uses, so the two always agree.
@@ -14,7 +16,7 @@ const longDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US',
 
 async function main() {
   const body = $('body');
-  const { settings = {}, mini } = await chrome.storage.local.get(['settings', 'mini']);
+  const { settings = {}, mini, update } = await chrome.storage.local.get(['settings', 'mini', 'update']);
   if (!settings.setupDone) {
     body.append(
       el('div', { className: 'panel pad' }, el('h2', { textContent: 'Finish setup' }), el('p', { className: 'hint', textContent: 'Connect Canvas and choose your courses to see what is due and when the work piles up.' })),
@@ -37,6 +39,7 @@ async function main() {
 
   body.append(
     el('button', { className: 'go', onclick: () => open('#overview') }, el('span', { textContent: 'Open Thermostat' }), el('kbd', { textContent: '⌥⇧T' })),
+    update?.status === 'available' ? el('div', { className: 'upd' }, el('a', { href: UPDATE_HELP_URL, target: '_blank', textContent: `Thermostat ${update.latest} is available · How to update` })) : null,
     el('div', { className: 'pf' },
       el('button', { textContent: 'Updates', onclick: () => open('#updates') }), '·',
       el('button', { textContent: 'Settings', onclick: () => open('#settings') }), '·',

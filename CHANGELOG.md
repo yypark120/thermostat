@@ -13,3 +13,4 @@ First release.
 - Mini thermostat floating on the Canvas dashboard, with six spots to drag it to.
 - Toolbar popup with the temperature, the 14-day graph and links into the dashboard.
 - Light and dark themes, four colorblind palettes, high contrast, item counts on the map and reduced motion.
+- Install from GitHub with Git or a release zip. Thermostat checks GitHub for new releases twice a day, and reloads itself when newer files land in its folder.

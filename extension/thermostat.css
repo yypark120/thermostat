@@ -394,3 +394,6 @@ body.popup { width: 340px; height: auto; } body.popup::after { display: none; }
 .frow .tag { font-size: 13.5px; font-weight: 500; color: var(--text2); }
 .strip a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
 #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.updnote { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: var(--pill); background: color-mix(in srgb, var(--brand) 22%, var(--panel)); color: var(--ink); font: 650 13px/1 var(--ui); text-decoration: none; white-space: nowrap; } .updnote:hover { background: color-mix(in srgb, var(--brand) 34%, var(--panel)); } .updnote[hidden] { display: none; }
+#ver { line-height: 1.6; } #ver a { color: var(--link); }
+.popup .upd { text-align: center; font: 600 13px var(--ui); } .popup .upd a { color: var(--link); }
