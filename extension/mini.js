@@ -7,7 +7,7 @@
   document.querySelectorAll('thermostat-mini').forEach((n) => n.remove()); // a previous copy, e.g. after the extension reloaded
 
   const url = (p) => chrome.runtime.getURL(p);
-  for (const [family, file, weight] of [['Thermostat Figtree', 'fonts/Figtree.woff2', '300 900'], ['Thermostat Fraunces', 'fonts/Fraunces.woff2', '300 900']]) {
+  for (const [family, file, weight] of [['Thermostat Source Sans', 'fonts/SourceSans3.woff2', '200 900'], ['Thermostat Fraunces', 'fonts/Fraunces.woff2', '300 900']]) {
     try { const f = new FontFace(family, `url(${url(file)})`, { weight }); document.fonts.add(f); f.load().catch(() => {}); } catch {}
   }
 
@@ -278,7 +278,7 @@
 
   function CSS() {
     return `
-:host { all: initial; position: fixed; z-index: 2147483000; color-scheme: light dark; font: 500 14px/1.35 'Thermostat Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
+:host { all: initial; position: fixed; z-index: 2147483000; color-scheme: light dark; font: 500 14px/1.35 'Thermostat Source Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
   --ink: light-dark(#16130f, #f3f0ea); --panel: light-dark(#fbfaf6, #1f1e1c); --panel2: light-dark(#f1ece2, #2a2826);
   --text: light-dark(rgba(22,19,15,.9), rgba(243,240,234,.95)); --text2: light-dark(rgba(22,19,15,.7), rgba(243,240,234,.8));
   --line: light-dark(rgba(22,19,15,.14), rgba(255,255,255,.13)); --line2: light-dark(rgba(22,19,15,.08), rgba(255,255,255,.07));

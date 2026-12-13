@@ -87,7 +87,7 @@ Light and dark themes follow your system by default. Browser zoom works at any l
 
 ## Design
 
-The look follows Dia and Ardia: warm paper, a serif reserved for the big numbers, pill-shaped controls, and heat as the one saturated color. Fonts are bundled locally and licensed under the SIL Open Font License (see `extension/fonts`): Figtree for all text, and upright Fraunces only for large numerals (the dial, stat values, setup titles).
+The look follows Dia and Ardia: warm paper, a serif reserved for the big numbers, pill-shaped controls, and heat as the one saturated color. Fonts are bundled locally and licensed under the SIL Open Font License (see `extension/fonts`): Source Sans 3 for all text, and upright Fraunces only for large numerals (the dial, stat values, setup titles).
 
 ## Limits
 
