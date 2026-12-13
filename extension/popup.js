@@ -21,8 +21,17 @@ const open = async (hash = '') => {
       await chrome.windows.update(existing.windowId, { focused: true });
     } else await chrome.tabs.create({ url: `${base}${hash}` });
   } catch { await chrome.tabs.create({ url: `${base}${hash}` }); }
-  window.close();
+  closeSelf();
 };
+// On a web page the popup runs inside a frame drawn by panel.js; there it asks the page to close it and
+// reports its height so the frame fits.
+const framed = window.top !== window;
+const closeSelf = () => (framed ? parent.postMessage({ thermostat: 'close' }, '*') : window.close());
+if (framed) {
+  document.documentElement.classList.add('framed');
+  new ResizeObserver(() => parent.postMessage({ thermostat: 'size', h: document.documentElement.scrollHeight }, '*')).observe(document.body);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSelf(); });
+}
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const longDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -32,7 +41,7 @@ async function main() {
   if (!settings.setupDone) {
     body.append(
       el('div', { className: 'panel pad' }, el('h2', { textContent: 'Finish setup' }), el('p', { className: 'hint', textContent: 'Connect Canvas and choose your courses to see what is due and when the work piles up.' })),
-      el('button', { className: 'btn pri wide', textContent: 'Set up Thermostat', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') }); window.close(); } }));
+      el('button', { className: 'btn pri wide', textContent: 'Set up Thermostat', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') }); closeSelf(); } }));
     return;
   }
 
@@ -56,7 +65,7 @@ async function main() {
     el('div', { className: 'pf' },
       el('button', { textContent: 'Updates', onclick: () => open('#updates') }), '·',
       el('button', { textContent: 'Settings', onclick: () => open('#settings') }), '·',
-      el('button', { textContent: 'Courses & syllabi', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html?step=courses') }); window.close(); } }))].filter(Boolean));
+      el('button', { textContent: 'Courses & syllabi', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('setup.html?step=courses') }); closeSelf(); } }))].filter(Boolean));
 }
 
 main();

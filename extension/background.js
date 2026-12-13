@@ -67,6 +67,17 @@ async function syncMiniScript() {
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === ALARM) { checkUpdates(); refresh(); }
 });
+// The toolbar button draws the popup on the page itself (panel.js), below the bookmarks bar. Pages that
+// can't be scripted (chrome://, the Web Store, this extension's own pages) get Chrome's popup instead.
+async function showPopup(tabId) {
+  await chrome.action.setPopup({ tabId, popup: 'popup.html' });
+  try { await chrome.action.openPopup(); } catch { openDashboard('#overview'); }
+}
+chrome.action.onClicked.addListener(async (tab) => {
+  try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['panel.js'] }); } catch { showPopup(tab.id); }
+});
+// A tab that fell back to Chrome's popup goes back to the page panel once it loads a new page.
+chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === 'loading') chrome.action.setPopup({ tabId, popup: '' }).catch(() => {}); });
 chrome.commands.onCommand.addListener((cmd) => { if (cmd === 'open-dashboard') openDashboard('#overview'); });
 chrome.notifications.onClicked.addListener((id) => openDashboard(id === 'thermostat-update' ? '#settings' : '#updates'));
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -83,6 +94,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     return true;
   }
   if (msg?.type === 'open') openDashboard(msg.hash || '');
+  if (msg?.type === 'open-popup' && _sender.tab) showPopup(_sender.tab.id);
   if (msg?.type === 'open-setup') chrome.tabs.create({ url: chrome.runtime.getURL('setup.html?step=courses') });
 });
 
