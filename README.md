@@ -118,3 +118,7 @@ scripts/package.sh     # build dist/thermostat-<version>.zip
 To release: bump `version` in `extension/manifest.json` and `package.json`, add a section to `CHANGELOG.md`, commit, then tag and push (`git tag -a v1.2.0 -m "Thermostat 1.2.0" && git push origin v1.2.0`). The release workflow runs the tests, checks the tag matches the manifest, and publishes the release with the zip attached.
 
 `extension/vendor/pdfjs` is a copy of pdf.js 4.10, used only to read text from PDFs.
+
+## License
+
+MIT. Red Hat Text and Fraunces are under the SIL Open Font License 1.1 (`extension/fonts`). pdf.js is under the Apache License 2.0 (`extension/vendor/pdfjs`).
