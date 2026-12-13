@@ -824,7 +824,7 @@ $('setPoint').addEventListener('input', (e) => {
 });
 $('setPoint').addEventListener('change', (e) => saveSetting({ setpoint: Number(e.target.value) }));
 let resizeTimer;
-const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!seriesCache || $('overview').hidden) return; renderChart(); renderMap(seriesCache.daily); }, 120); };
+const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!seriesCache || !$('overview') || $('overview').hidden) return; renderChart(); renderMap(seriesCache.daily); }, 120); };
 new ResizeObserver(onResize).observe($('chart'));
 new ResizeObserver(onResize).observe($('map'));
 
