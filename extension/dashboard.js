@@ -322,7 +322,8 @@ function buildGauge() {
     const [x1, y1] = pt(ang(v), G.r + (major ? 16 : 13));
     mk('line', { x1: x0, y1: y0, x2: x1, y2: y1, class: `tick${major ? ' major' : ''}` });
   }
-  for (const v of [0, 25, 50, 75, 100]) {
+  // No 0 and 100 labels: they sat beside the reading, and the needle crossed them at the ends of the scale.
+  for (const v of [25, 50, 75]) {
     const [x, y] = pt(ang(v), G.r - 20);
     const t = mk('text', { x, y: y + 3.5, class: 'lab' });
     t.textContent = String(v);

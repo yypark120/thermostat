@@ -4,7 +4,16 @@ A Chrome extension that shows how much work lands on each day and week across al
 
 Built for the University of Michigan's Canvas (`umich.instructure.com`). Everything stays in Chrome's local storage. There is no server, account or analytics.
 
-Version 2.0.0. See [CHANGELOG.md](CHANGELOG.md).
+Version 2.0.1. See [CHANGELOG.md](CHANGELOG.md).
+
+<img src="docs/screenshots/overview.png" alt="The Thermostat dashboard during finals week: the heat index gauge at 100 degrees with the peak day light on Thursday, the term's thermograph crossing the 75 degree heat limit, a heat map of every day in the term, and the selected day's exams">
+
+<table><tr>
+<td><img src="docs/screenshots/overview-dark.png" alt="The same dashboard in the dark theme"></td>
+<td><img src="docs/screenshots/canvas.png" alt="The Canvas dashboard with the mini thermostat in the bottom right corner, reading 100 degrees: Full boil this week"></td>
+</tr></table>
+
+The screenshots show a real Fall 2026 course load.
 
 ## Install
 

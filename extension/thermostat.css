@@ -199,13 +199,14 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 .gauge .needle { transform-origin: 120px 118px; transition: transform 1.3s cubic-bezier(.3, 1.4, .5, 1); }
 .gauge .needle .blade { fill: var(--ink); } .gauge .needle .tipcolor { fill: var(--h4); }
 .gauge .hub { fill: var(--panel); stroke: var(--ink); stroke-width: 2.6; } .gauge .hubdot { fill: var(--h4); }
-.gauge .read { position: absolute; left: 0; right: 0; top: 66%; text-align: center; }
+/* Low enough that the needle passes above the reading at 0 and 100. */
+.gauge .read { position: absolute; left: 0; right: 0; top: 73%; text-align: center; }
 .gauge .num { font: 500 clamp(38px, 3.6vw, 52px)/.95 var(--serif); letter-spacing: -.045em; font-variant-numeric: lining-nums; }
 .gauge .num { position: relative; display: inline-block; } .gauge .num::after { content: '°'; position: absolute; left: 100%; top: 0; margin-left: .02em; font-size: .6em; line-height: 1; }
 .gauge .word { font: 600 clamp(14px, 1.2vw, 16px)/1.2 var(--ui); margin-top: 4px; color: var(--text2); }
 /* Peak day: a warning light printed into the gauge face under the reading, like the tell-tales on a car's
    cluster. Unlit it is a faint outline; lit, it glows amber for a busy day and red for the hottest. */
-.telltale { align-self: center; display: flex; align-items: center; gap: 8px; margin: -26px auto 10px; padding: 4px 10px; position: relative; z-index: 1; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--gray);
+.telltale { align-self: center; display: flex; align-items: center; gap: 8px; margin: -16px auto 0; padding: 4px 10px; position: relative; z-index: 1; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--gray);
   --lamp: var(--gray); transition: background .2s var(--ease); }
 .telltale[data-level="1"], .telltale[data-level="2"] { --lamp: #ffb005; }
 .telltale[data-level="3"] { --lamp: #ff8a1f; }

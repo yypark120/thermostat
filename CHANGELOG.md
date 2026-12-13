@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 (2026-12-13)
+
+- At 0° and 100° the gauge needle no longer crosses the reading. The reading sits lower, and the 0 and 100 labels are gone from the dial.
+- The README has screenshots of the dashboard in both themes and of the mini thermostat on Canvas.
+
 ## 2.0.0 (2026-12-13)
 
 - The toolbar button opens Thermostat as a panel on the page you're on, below the bookmarks bar. Escape, a click outside it or a second click on the button closes it. On pages extensions can't run on, such as chrome:// pages, it falls back to the regular popup.
