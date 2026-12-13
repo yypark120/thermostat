@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 (2026-12-13)
+
+- The toolbar button opens Thermostat as a panel on the page you're on, below the bookmarks bar. Escape, a click outside it or a second click on the button closes it. On pages extensions can't run on, such as chrome:// pages, it falls back to the regular popup.
+- Open Thermostat opens the dashboard on the first click. It used to take two.
+- The heat map shrinks its cells until the whole term fits its panel, so it no longer scrolls on Windows or at large text sizes.
+- New UI font, Red Hat Text, at larger sizes.
+- The peak day shows as a warning light built into the gauge face.
+- The selected day's date stays pinned in its header, and weeks with only partial hours data are marked.
+- When nothing is over the limit, the all-clear light blinks slowly on standby.
+- Dark mode uses fainter lines, fields and glow, closer to light mode. Selects get a drawn arrow, and header buttons are centered.
+- The popup no longer prints "null" under Open Thermostat when there's no update.
+- The README starts with install and update steps, including unzip steps for Windows and Mac.
+
 ## 1.0.0 (2026-12-12)
 
 First release.
