@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermostat</title>
+<script src="theme-init.js"></script>
+<link rel="stylesheet" href="thermostat.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" role="tablist" aria-label="Sections" aria-orientation="vertical">
+    <img class="logo" src="icons/icon48.png" alt="Thermostat">
+    <button class="rb" role="tab" data-tab="overview" aria-selected="true" title="Overview">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="M12 17l4-5.5"/><circle cx="12" cy="17" r="1.2"/></svg>Overview
+    </button>
+    <button class="rb" role="tab" data-tab="updates" aria-selected="false" title="Updates">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Updates<span class="count" id="updCount" hidden></span>
+    </button>
+    <button class="rb" role="tab" data-tab="settings" aria-selected="false" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>Settings
+    </button>
+    <span class="sp"></span>
+    <button class="rb" id="themeCycle" title="Theme: click to change">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span id="themeLabel">Auto</span>
+    </button>
+  </aside>
+
+  <div class="view">
+    <div class="strip" id="strip"><span class="dot"></span><span id="status" role="status"></span><span class="sp"></span><button class="btn refresh" id="refresh" title="Check Canvas and syllabi now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg><span>Refresh</span></button></div>
+    <div class="stage-area">
+      <section id="overview" role="tabpanel" class="cluster">
+        <div class="col left">
+          <section class="panel glow">
+            <div class="ph"><span class="lbl">Heat index</span><span class="sp"></span><span class="k">next 7 days</span></div>
+            <div class="dial">
+              <button class="sticker" id="sticker" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><polygon id="starPoly"/></svg><span id="stickerText"></span></button>
+              <div class="gauge" id="gauge" role="img" aria-label="Heat index for the next 7 days"></div>
+              <div class="meters" id="stats"></div>
+              <div>
+                <div class="spark" id="spark" aria-hidden="true"></div>
+                <div class="sparkcap k"><span>Next 14 days</span><span id="sparkMax"></span></div>
+              </div>
+              <div class="nextup" id="nextup"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="col mid">
+          <section class="panel">
+            <div class="ph"><span class="lbl">Thermograph</span><span class="sp"></span><span class="readouts" id="spRead"></span></div>
+            <div class="chart" id="chart"></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Heat map</span><span class="sp"></span>
+              <div class="seg" id="scope" role="group" aria-label="Which work to include"><button data-s="remaining">Remaining</button><button data-s="all">All work</button></div>
+            </div>
+            <div class="map" id="map">
+              <div class="mapwrap">
+                <div class="wd" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+                <div class="heatcol">
+                  <div id="months" class="months" aria-hidden="true"></div>
+                  <div id="heat" class="heat" role="grid" aria-label="Estimated load per day"></div>
+                </div>
+              </div>
+              <div class="legend"><span>Cool</span><i class="scale"></i><span>Scorching</span><i class="tk"></i>Today</div>
+            </div>
+          </section>
+        </div>
+
+        <div class="col right">
+          <section class="panel" id="conflictsCard">
+            <div class="ph"><span class="lbl">Dates to check</span><span class="sp"></span><span class="count" id="confCount" hidden></span></div>
+            <div class="pb" id="conflicts" style="max-height: 40vh"></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Selected day</span></div>
+            <div class="pb"><div class="day" id="detail"></div></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Hottest weeks</span></div>
+            <div class="pb" id="weeks" style="margin-top: 6px"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="updates" role="tabpanel" class="page board activity" hidden>
+        <section class="panel feedpanel">
+          <div class="ph"><span class="lbl">Activity</span><span class="sp"></span>
+            <div class="seg" id="feedFilter" role="group" aria-label="Show"><button data-f="all">All</button><button data-f="canvas">Canvas</button><button data-f="ann">Announcements</button><button data-f="mine">Your choices</button></div></div>
+          <div class="feed" id="feed"></div>
+        </section>
+        <div class="col">
+          <section class="panel">
+            <div class="ph"><span class="lbl">This term</span></div>
+            <div class="tally" id="tally"></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Start over</span></div>
+            <div class="pad tight">
+              <div class="resets" id="resetRow"><button class="btn sm" id="resetDismissed">Restore dismissed conflicts</button><button class="btn sm" id="resetOverrides">Use Canvas dates again</button></div>
+              <div class="confirm" id="resetConfirm" role="alertdialog" aria-live="polite" hidden><span id="resetAsk"></span><span class="sp"></span><button class="btn sm" id="resetCancel">Cancel</button><button class="btn sm pri" id="resetGo"></button></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="settings" role="tabpanel" class="page board settings" hidden>
+        <div class="col">
+          <section class="panel">
+            <div class="ph"><span class="lbl">Alerts</span></div>
+            <label class="sw"><span>Notifications<span class="hint">Canvas changes, date conflicts, days over your limit</span></span><input type="checkbox" id="setNotify"></label>
+            <div class="field"><label for="setPoint">Heat limit<span class="hint">Warn when a day passes this share of your busiest day</span></label>
+              <span class="rng"><input type="range" id="setPoint" min="20" max="100" step="5"><span class="val" id="setPointVal"></span></span></div>
+            <div class="field"><label for="setEvery">Check Canvas every</label>
+              <select id="setEvery"><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Display</span></div>
+            <label class="sw"><span>Syllabus readings<span class="hint">Add readings from syllabus schedules</span></span><input type="checkbox" id="setReadings"></label>
+            <label class="sw"><span>Completed work<span class="hint">Count submitted work on the map by default</span></span><input type="checkbox" id="setDone"></label>
+            <label class="sw"><span>Mini thermostat on Canvas<span class="hint">Floating heat index on the Canvas dashboard</span></span><input type="checkbox" id="setMini"></label>
+            <div class="field"><span>Theme</span><div class="seg" id="theme" role="group" aria-label="Theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel">
+            <div class="ph"><span class="lbl">Accessibility</span></div>
+            <div class="field stack"><label for="setPalette">Heat colors</label>
+              <select id="setPalette">
+                <option value="standard">Standard</option>
+                <option value="protan">Protanopia / protanomaly (red-weak)</option>
+                <option value="blue">Deuteranopia / deuteranomaly (green-weak)</option>
+                <option value="tritan">Tritanopia / tritanomaly (blue-yellow)</option>
+                <option value="gray">Monochromacy (no color)</option>
+              </select></div>
+            <label class="sw"><span>Item counts on the map<span class="hint">So color is never the only signal</span></span><input type="checkbox" id="setCounts"></label>
+            <label class="sw"><span>High contrast<span class="hint">Stronger text and borders</span></span><input type="checkbox" id="setContrast"></label>
+            <label class="sw"><span>Reduce motion<span class="hint">Also follows your system setting</span></span><input type="checkbox" id="setMotion"></label>
+          </section>
+          <section class="panel">
+            <div class="ph"><span class="lbl">Heat scale</span><span class="sp"></span><button class="btn sm" data-open-how>See the math</button></div>
+            <div class="scale5 pad tight"><span><i class="cell l0"></i>Clear<small>0°</small></span><span><i class="cell l1"></i>Cool<small>1–24°</small></span><span><i class="cell l2"></i>Warm<small>25–49°</small></span><span><i class="cell l3"></i>Hot<small>50–74°</small></span><span><i class="cell l4"></i>Scorching<small>75–100°</small></span></div>
+          </section>
+          <p class="foot" id="ver"></p>
+        </div>
+        <div class="col">
+          <section class="panel grow">
+            <div class="ph"><span class="lbl">Courses</span><span class="sp"></span><a class="btn sm" href="setup.html?step=courses">Change</a><a class="btn sm" href="setup.html?step=syllabi">Syllabi</a></div>
+            <div class="pb" id="courses"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <dialog class="dlg" id="howDlg" aria-labelledby="howTitle">
+      <div class="ph"><span class="lbl" id="howTitle">How heat is calculated</span><span class="sp"></span><button class="btn sm ghost" id="howClose" aria-label="Close">Close</button></div>
+      <div class="how">
+        <p>Each assignment adds <b>load</b>: its share of the course grade, times how much work that kind of assignment usually takes, spread over the days before it is due.</p>
+        <table id="kindTable"><thead><tr><th>Kind</th><th>Multiplier</th><th>Spread over</th></tr></thead><tbody></tbody></table>
+        <p>A 30% exam adds 30 × 3 = 90 over 5 days. A 2% homework adds 2 × 1.2 = 2.4 over 2 days. Anything worth 0% in the gradebook, like a reading, counts as 1%.</p>
+        <p><b>Grade share</b> follows how the course is graded: Canvas weighted groups if the course uses them; otherwise the syllabus breakdown ("Exam 1 20%") split among its assignments by points; otherwise each item's share of the course's points. Settings → Courses shows which one each course uses.</p>
+        <p><b>Heat index</b> compares the next 7 days with the busiest 7 days of the term, which score 100°. <b>Map colors</b> rank each day against the rest of your term.</p>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+</div>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>

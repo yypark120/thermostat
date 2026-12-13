@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "Thermostat",
+  "version": "0.2.0",
+  "description": "A heatmap of the work due across all your Canvas courses and syllabi, with an alert when a new assignment makes a week heavier.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://umich.instructure.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Thermostat",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "open-dashboard": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "Open Thermostat"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA33uQqz1KasBJrbVClPvjNK8nWm8LNxWIranwJEVgrh2zaK8W2cowTQKQXgZE4GD+qSWz7Gr1tN3hdm0ORqsa1YqsYC3FCOlGLAyFHjc5r1DloqlFbLIXm0GoqML5Rgu2a77FbE/MqzG34OdLqCDMxvHXtzXksF5c/luDqVw6qz5Hf3j33ObFsEEI9sOv5s39IK8G4X/nfvfzLmDhvMX5A27kHA06SY3WV9+6IP2lCnXlmO07Uj7zl8TuC9egl/0zvYGwRW5YE92vXPh++ZILrCKsZQ983MGik2QSkSFRx9G5DbKjoOIWKHZnMwlOVoDGuBWA4pvv4YxCmYHeED1lVwIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/Figtree.woff2",
+        "fonts/Fraunces.woff2",
+        "icons/icon48.png"
+      ],
+      "matches": [
+        "https://umich.instructure.com/*"
+      ]
+    }
+  ]
+}

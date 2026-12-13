@@ -1,0 +1,66 @@
+# Thermostat
+
+A Chrome extension that shows how much work lands on each day and week across all your Canvas courses and syllabi. It alerts you when an assignment is added, moved or removed, when Canvas, the syllabus and an announcement disagree about a date, and when a day runs hotter than a heat limit you set.
+
+Built for the University of Michigan's Canvas (`umich.instructure.com`). Everything stays in Chrome's local storage. There is no server, account or analytics.
+
+## What you see
+
+- **Heat index.** A dial from 0 to 100 for the next seven days. 100 is the heaviest seven days of the term, so the number is relative. The last quarter of the dial is the redline.
+- **Thermograph.** A chart of every day of the term, with a draggable **heat limit**. Thermostat alerts you when a day in the next two weeks goes over it.
+- **Heat map.** One cell per day, sized to fill its panel. Click a day to see what is due.
+- **Dates to check.** Places where Canvas, a syllabus file and an announcement give different dates. For each you can use the other date or keep Canvas's. If a newer announcement already matches Canvas, the difference is marked explained instead.
+- **Hours outside class.** A weekly total across your courses. Thermostat takes the figure a syllabus states ("10–11 hours per week"). If the syllabus gives only credits, it estimates 2 hours per credit, the UM standard. You can set or override each course's hours in Settings.
+- **Readings.** Readings listed in a syllabus schedule are added to the map, due the morning of the class they are for. Turn them off in Settings.
+- **Activity.** One log, grouped by day: Canvas changes (new, moved, re-pointed, removed), dates an announcement moved, and your own date choices, each of which can be undone. Canvas changes also send a notification and set the badge.
+- **Toolbar popup** with the heat index, the next seven days and a shortcut (`Alt+Shift+T`) to open the dashboard.
+- **Mini thermostat on Canvas**: a small pill floating at the edge of the Canvas dashboard (only the dashboard, so it never covers assignments or quizzes) with the heat index and a one-line read on it ("Chill out.", "You're on fire!"). Click it for the next three deadlines, days over your limit, dates to check and when the data was last updated. Drag it and six spots appear (top, middle or bottom of either side); it drops into the nearest. It floats instead of joining Canvas's layout, so it works alongside dashboard mods like BetterCampus. It checks Canvas when the page loads or you open it, at most once every 10 minutes. Turn it off in Settings → Display or with "Hide on Canvas".
+
+Load is an estimate: each item's share of the course grade times a multiplier for its kind of work (exam ×3, project and paper ×2, homework ×1.2, quiz and reading ×1, discussion ×0.5), spread over the days before it is due. It is not hours. Settings → Heat scale → "See the math" has the full table.
+
+## Setup
+
+The first run opens a four-step setup:
+
+1. **Connect Canvas.** Grants access to `umich.instructure.com` and checks that you are signed in.
+2. **Choose your courses.** Courses with dated assignments are on. Courses with no deadlines are listed but off.
+3. **Import syllabi.** For each course, Thermostat reads the syllabus tab, the home page, pages linked from it, and linked or searched PDF and Word files. Upload a file by hand for any course, or skip this and do it later in Settings. After setup, the dashboard re-checks syllabi once a day, so a syllabus edited mid-term is picked up. Files that have not changed are not downloaded again.
+4. **Finishing up.** Notifications and how often to check Canvas.
+
+## Accessibility
+
+Settings has an Accessibility panel:
+
+- **Heat colors by type of color vision:** standard; protanopia or protanomaly (yellow to navy); deuteranopia or deuteranomaly (blue scale); tritanopia or tritanomaly (pink to crimson); monochromacy (grayscale). Each scale avoids the colors that type confuses and steps steadily from light to dark.
+- **Item counts on the map**, so color is never the only signal.
+- **High contrast**, which strengthens text and borders and removes the paper texture.
+- **Reduce motion.** Thermostat also follows your system setting.
+
+Light and dark themes follow your system by default. Browser zoom works at any level.
+
+## Design
+
+The look follows Dia and Ardia: warm paper, a serif reserved for the big numbers, pill-shaped controls, and heat as the one saturated color. Fonts are bundled locally and licensed under the SIL Open Font License (see `extension/fonts`): Figtree for all text, and upright Fraunces only for large numerals (the dial, stat values, setup titles).
+
+## Limits
+
+- Date extraction is pattern matching and will miss or misread some lines. The review step exists for that.
+- Old Word (`.doc`) and PowerPoint files are listed but not read. Save them as PDF or `.docx` and upload them.
+- Announcements that give a date only as "next week" or "tomorrow" are not read. Weekday names are, relative to the day posted.
+- Readings are read from schedule tables and "Read: …" lines. A reading cell that a PDF merges into the topic column can lose part of its text.
+- Weekly hours are only as good as the syllabus. Most syllabi state no figure, so expect to fill some in.
+- Grade weights run high early in a term, because only posted assignments count.
+
+## Run it
+
+1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and pick `extension/`.
+2. Follow the setup that opens.
+
+## Develop
+
+```
+npm test        # unit tests on synthetic Canvas responses and sample syllabus text
+npm run icons   # regenerate extension/icons
+```
+
+`extension/vendor/pdfjs` is a copy of pdf.js 4.10, used only to read text from PDFs.
