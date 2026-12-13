@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 (2026-12-13)
+
+- Settings → Courses shows how much of each course's grade has no due dates, such as participation. That share adds no heat, so it explains why a course can look lighter than its grading suggests.
+- The README screenshots use generic course names.
+
 ## 2.0.1 (2026-12-13)
 
 - At 0° and 100° the gauge needle no longer crosses the reading. The reading sits lower, and the 0 and 100 labels are gone from the dial.

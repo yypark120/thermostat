@@ -2,7 +2,7 @@
   "name": "thermostat",
   "private": true,
   "type": "module",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Chrome extension that shows how much work lands on each day and week across all your Canvas courses, and tells you when it changes.",
   "scripts": {
     "test": "TZ=America/Detroit node --test test/*.test.js",

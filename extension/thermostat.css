@@ -124,7 +124,7 @@ body.dragging-limit, body.dragging-limit * { cursor: ns-resize !important; user-
 .how table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .how th { text-align: left; font-weight: 600; color: var(--gray); padding: 5px 0; border-bottom: 1px solid var(--line); }
 .how td { padding: 5px 0; border-bottom: 1px solid var(--line2); color: var(--text); } .how th:not(:first-child), .how td:not(:first-child) { text-align: right; }
-.item.course .r { grid-row: 1 / span 2; } .hrsbox { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--gray); } .hrs { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }
+.item.course .r { grid-row: 1 / span 3; } .hrsbox { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--gray); } .hrs { width: 72px; text-align: center; font-variant-numeric: tabular-nums; }
 .item.undone .t { color: var(--gray); text-decoration: line-through; text-decoration-color: var(--line); } .item.undone .st { opacity: .6; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 18px; border-radius: var(--pill); background: var(--ink); color: var(--panel); font: 600 14px/1.3 var(--ui); box-shadow: 0 14px 30px -12px rgba(22, 19, 15, .6); animation: toast-in .22s var(--ease); max-width: min(560px, calc(100vw - 32px)); }
 .toast[hidden] { display: none; } .toast:not(:has(button)) { padding-right: 18px; }

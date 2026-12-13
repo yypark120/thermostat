@@ -2,6 +2,7 @@ import { UPDATE_HELP_URL } from './updates.js';
 import { ORIGIN } from './canvas.js';
 import { DEFAULT_KINDS, dailyLoad, weeklyLoad, levelFn, crunchWeeks, dayKey, addDays, weekKeyOf } from './score.js';
 import { mergeSyllabus, syncCourse, weightSource } from './syllabus.js';
+import { undatedShare } from './grading.js';
 import { PARSER_VERSION } from './dates.js';
 import { parsers } from './parsers.js';
 import { computeConflicts, recordChoice, toggleChoice, CHOICE_TEXT } from './conflicts.js';
@@ -780,10 +781,14 @@ function renderSettings(settings, snapshot) {
       if (v === '' || Number.isNaN(Number(v))) delete hours[c.id]; else hours[c.id] = Math.max(0, Math.min(60, Number(v)));
       saveSetting({ hours }).then(() => render());
     });
+    const src = weightSource(c, data.s.syllabus?.[c.id]?.breakdown?.rows);
+    const undated = undatedShare(data.items, c.id);
+    const undatedNote = undated >= 2 ? ` ${undated}% of the grade has no due dates (participation, for example), so it adds no heat.` : '';
     box.append(el('div', { className: 'item course' },
       el('div', { className: 't', textContent: c.name }),
-      el('div', { className: 'm', title: `${hoursNote(ch)} ${WEIGHT_NOTE[weightSource(c, data.s.syllabus?.[c.id]?.breakdown?.rows)]}`,
-        textContent: `${plural(n, 'item')} · ${WEIGHT_SHORT[weightSource(c, data.s.syllabus?.[c.id]?.breakdown?.rows)]} · ${hoursShort(ch)}` }),
+      el('div', { className: 'm', title: `${hoursNote(ch)} ${WEIGHT_NOTE[src]}${undatedNote}`,
+        textContent: `${plural(n, 'item')} · ${WEIGHT_SHORT[src]} · ${hoursShort(ch)}` }),
+      undated >= 2 ? el('div', { className: 'm', title: undatedNote.trim(), textContent: `${undated}% of grade has no due dates` }) : null,
       el('label', { className: 'r hrsbox' }, input, el('span', { textContent: 'h/week' }))));
   }
   if (!snapshot?.courses.length) box.append(el('div', { className: 'empty', textContent: 'No courses are being tracked.' }));

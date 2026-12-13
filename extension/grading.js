@@ -93,6 +93,13 @@ export function applyBreakdown(items, breakdown) {
 
 // Which weights a course uses, in order: Canvas weighted groups, the syllabus breakdown when
 // Canvas only adds up points, or Canvas points.
+// The share of a course's grade that sits on nothing with a due date (participation, an undated
+// presentation), so it adds no heat. Whole percent; 0 when the course gives no weights at all.
+export function undatedShare(items, courseId) {
+  const dated = items.filter((i) => i.courseId === courseId && i.dueAt).reduce((s, i) => s + (i.weightPct || 0), 0);
+  return dated > 0 ? Math.max(0, Math.round(100 - dated)) : 0;
+}
+
 export function weightSource(course, breakdown) {
   if (course?.weighted === false && breakdown?.length) return 'syllabus';
   if (course?.weighted) return 'canvas-groups';
