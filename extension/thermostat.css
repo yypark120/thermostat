@@ -200,23 +200,25 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 .gauge .num { font: 500 clamp(38px, 3.6vw, 52px)/.95 var(--serif); letter-spacing: -.045em; font-variant-numeric: lining-nums; }
 .gauge .num { position: relative; display: inline-block; } .gauge .num::after { content: '°'; position: absolute; left: 100%; top: 0; margin-left: .02em; font-size: .6em; line-height: 1; }
 .gauge .word { font: 600 clamp(14px, 1.2vw, 16px)/1.2 var(--ui); margin-top: 4px; color: var(--text2); }
-/* Peak day: a warning light in a dark instrument pod, like the coolant-temperature lamp on a car's cluster.
-   The lamp is amber for a busy day and red for the hottest ones, with a glow as if backlit. */
-.telltale { position: absolute; top: 14px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 7px 12px 7px 9px; border: 0; border-radius: 12px; cursor: pointer;
-  background: linear-gradient(180deg, #1d1b19, #0b0a09); box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 1px 0 rgba(255, 255, 255, .1) inset, 0 0 0 1.5px rgba(0, 0, 0, .55), 0 8px 18px -8px rgba(0, 0, 0, .6);
-  --lamp: #ffb005; transition: transform .2s var(--ease); }
+/* Peak day: a warning light printed into the gauge face under the reading, like the tell-tales on a car's
+   cluster. Unlit it is a faint outline; lit, it glows amber for a busy day and red for the hottest. */
+.telltale { align-self: center; display: flex; align-items: center; gap: 8px; margin: -26px auto 10px; padding: 4px 10px; position: relative; z-index: 1; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--gray);
+  --lamp: var(--gray); transition: background .2s var(--ease); }
+.telltale[data-level="1"], .telltale[data-level="2"] { --lamp: #ffb005; }
 .telltale[data-level="3"] { --lamp: #ff8a1f; }
 .telltale[data-level="4"] { --lamp: #ff3b22; }
-.telltale[hidden] { display: none; }
-.telltale:hover { transform: translateY(-1px); }
+.telltale:hover { background: var(--fill); }
+.telltale:disabled { cursor: default; background: none; }
 .telltale:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.telltale .lamp { width: 28px; height: 28px; fill: var(--lamp); stroke: var(--lamp); filter: drop-shadow(0 0 4px var(--lamp)) drop-shadow(0 0 9px color-mix(in srgb, var(--lamp) 60%, transparent)); }
+.telltale .lamp { width: 24px; height: 24px; fill: var(--lamp); stroke: var(--lamp); opacity: .22; transition: opacity .4s var(--ease), filter .4s var(--ease); }
+.telltale[data-level] .lamp { opacity: 1; filter: drop-shadow(0 0 3px var(--lamp)) drop-shadow(0 0 8px color-mix(in srgb, var(--lamp) 55%, transparent)); }
 .telltale .lamp .w { fill: none; stroke-width: 1.8; stroke-linecap: round; }
 .telltale[data-level="4"] .lamp { animation: lampGlow 2.4s ease-in-out infinite; }
-@keyframes lampGlow { 50% { filter: drop-shadow(0 0 2px var(--lamp)) drop-shadow(0 0 4px color-mix(in srgb, var(--lamp) 40%, transparent)); opacity: .85; } }
-.telltale .ro { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
-.telltale .ro small { font: 700 9.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: rgba(243, 240, 234, .55); }
-.telltale .ro b { margin-top: 3px; font: 600 16px/1 var(--ui); letter-spacing: .04em; text-transform: uppercase; color: #f3f0ea; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes lampGlow { 50% { filter: drop-shadow(0 0 2px var(--lamp)) drop-shadow(0 0 4px color-mix(in srgb, var(--lamp) 40%, transparent)); opacity: .8; } }
+.telltale .ro { display: flex; align-items: baseline; gap: 6px; line-height: 1; }
+.telltale .ro small { font: 700 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gray); }
+.telltale .ro b { font: 600 14px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.telltale[data-level] .ro b { color: color-mix(in srgb, var(--lamp) 70%, var(--text)); }
 @media (prefers-reduced-motion: reduce) { .telltale .lamp { animation: none; } }
 .meters { display: flex; flex-direction: column; margin-top: 6px; border-top: 1px solid var(--line); }
 .stat { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 11px 0; border-bottom: 1px solid var(--line2); }

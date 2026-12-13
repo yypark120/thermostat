@@ -412,7 +412,7 @@ function renderHero(items, daily, series) {
   // A warning light, as on a car's instrument cluster, for the busiest day coming up. Its color follows that day's heat.
   const peakDay = next14.reduce((m, s) => (s.load > m.load ? s : m), { load: 0 });
   const sticker = $('sticker');
-  sticker.hidden = !peakDay.load;
+  sticker.disabled = !peakDay.load;
   if (peakDay.load) {
     const d = keyDate(peakDay.day), lvl = heatOf(peakDay.load);
     $('stickerText').textContent = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
@@ -420,6 +420,13 @@ function renderHero(items, daily, series) {
     sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORD[lvl]})`;
     sticker.setAttribute('aria-label', `Show the busiest day coming up, ${fmtLong(d)}`);
     sticker.onclick = () => select(peakDay.day, daily);
+  } else {
+    // Nothing coming up: the lamp stays dark, as a tell-tale does when there's nothing to warn about.
+    delete sticker.dataset.level;
+    $('stickerText').textContent = 'None';
+    sticker.title = 'No busy days in the next 14';
+    sticker.removeAttribute('aria-label');
+    sticker.onclick = null;
   }
   $('sparkMax').textContent = next14.some((s) => s.load) ? `peak ${fmtLong(keyDate(next14.reduce((m, s) => (s.load > m.load ? s : m)).day))}` : 'clear';
 }

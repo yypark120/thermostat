@@ -34,11 +34,11 @@
           <section class="panel glow">
             <div class="ph"><span class="lbl">Heat index</span><span class="sp"></span><span class="k">next 7 days</span></div>
             <div class="dial">
-              <button class="telltale" id="sticker" hidden>
+              <div class="gauge" id="gauge" role="img" aria-label="Heat index for the next 7 days"></div>
+              <button class="telltale" id="sticker">
                 <svg class="lamp" viewBox="0 0 32 32" aria-hidden="true"><path d="M14.5 3.5h3v3h3v2h-3v2.2h3v2h-3v5.1a4.6 4.6 0 1 1-3 0z"/><path class="w" d="M3 22.5c2 0 2-1.4 4-1.4s2 1.4 4 1.4M21 22.5c2 0 2-1.4 4-1.4s2 1.4 4 1.4M3 27.5c2.2 0 2.2-1.5 4.4-1.5s2.2 1.5 4.4 1.5 2.2-1.5 4.4-1.5 2.2 1.5 4.4 1.5 2.2-1.5 4.4-1.5 2.2 1.5 4.4 1.5"/></svg>
                 <span class="ro"><small>Peak</small><b id="stickerText"></b></span>
               </button>
-              <div class="gauge" id="gauge" role="img" aria-label="Heat index for the next 7 days"></div>
               <div class="meters" id="stats"></div>
               <div>
                 <div class="spark" id="spark" aria-hidden="true"></div>
