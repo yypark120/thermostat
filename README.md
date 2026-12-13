@@ -13,7 +13,9 @@ Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chr
 **From the release zip (no Git needed)**
 
 1. Download `thermostat-<version>.zip` from the [latest release](https://github.com/yypark120/thermostat/releases/latest). Use that file, not GitHub's "Source code" links.
-2. Unzip it somewhere it can stay (not Downloads, if you clean that out). You get a folder named `thermostat` with `manifest.json` in it. This zip has no `extension` folder.
+2. Unzip it somewhere it can stay (not Downloads, if you clean that out). You want the folder named `thermostat` with `manifest.json` in it. This zip has no `extension` folder.
+   - **Windows:** right-click the zip and choose **Extract All**. Opening the zip by double-clicking only shows its contents and doesn't extract it. Extract All makes `thermostat-<version>\thermostat`; the inner `thermostat` is the folder to pick.
+   - **Mac:** double-click the zip. It makes a `thermostat` folder next to it.
 3. Open `chrome://extensions` and turn on **Developer mode** (top right).
 4. Choose **Load unpacked** and pick the `thermostat` folder.
 5. Follow the setup that opens.
@@ -39,7 +41,9 @@ Chrome may show a "Disable developer mode extensions" warning on startup. Choose
 Thermostat checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
 
 - **With Git:** run `git pull` in the `thermostat` folder.
-- **Release zip:** download the new zip and unzip it over the old `thermostat` folder, replacing its files. Keep the same folder.
+- **Release zip:** extract the new zip and copy the files from its `thermostat` folder into your existing `thermostat` folder, replacing them. Chrome keeps loading the folder you first picked, so the new files have to go there.
+  - **Windows:** choose **Extract All** and give it the same destination as last time, then choose **Replace the files in the destination**.
+  - **Mac:** double-clicking makes a new `thermostat 2` folder instead of replacing anything. Drag the files from it into your old `thermostat` folder and choose **Replace**.
 
 Thermostat notices the new files and reloads itself at its next Canvas check (every 30 minutes by default), or right away the next time Chrome starts or you open the dashboard. To apply it immediately, press the reload arrow on Thermostat's card in `chrome://extensions`.
 
