@@ -45,7 +45,7 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "fonts/SourceSans3.woff2",
+        "fonts/RedHatText.woff2",
         "fonts/Fraunces.woff2",
         "icons/icon48.png"
       ],

@@ -409,19 +409,17 @@ function renderHero(items, daily, series) {
     if (!firstDraw) bar.style.animation = 'none';
     spark.append(bar);
   });
-  // A sticker, as on Dia's pages, pointing at the busiest day coming up.
+  // A warning light, as on a car's instrument cluster, for the busiest day coming up. Its color follows that day's heat.
   const peakDay = next14.reduce((m, s) => (s.load > m.load ? s : m), { load: 0 });
   const sticker = $('sticker');
   sticker.hidden = !peakDay.load;
   if (peakDay.load) {
-    $('stickerText').textContent = `Peak ${keyDate(peakDay.day).toLocaleDateString('en-US', { weekday: 'short' })} →`;
-    sticker.setAttribute('aria-label', `Show the busiest day coming up, ${fmtLong(keyDate(peakDay.day))}`);
+    const d = keyDate(peakDay.day), lvl = heatOf(peakDay.load);
+    $('stickerText').textContent = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+    sticker.dataset.level = String(Math.max(1, lvl));
+    sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORD[lvl]})`;
+    sticker.setAttribute('aria-label', `Show the busiest day coming up, ${fmtLong(d)}`);
     sticker.onclick = () => select(peakDay.day, daily);
-    if (!$('starPoly').getAttribute('points')) {
-      const pts = [];
-      for (let i = 0; i < 36; i++) { const r = i % 2 ? 41 : 49; const a = (Math.PI * 2 * i) / 36 - Math.PI / 2; pts.push(`${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`); }
-      $('starPoly').setAttribute('points', pts.join(' '));
-    }
   }
   $('sparkMax').textContent = next14.some((s) => s.load) ? `peak ${fmtLong(keyDate(next14.reduce((m, s) => (s.load > m.load ? s : m)).day))}` : 'clear';
 }

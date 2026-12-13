@@ -7,7 +7,7 @@
   document.querySelectorAll('thermostat-mini').forEach((n) => n.remove()); // a previous copy, e.g. after the extension reloaded
 
   const url = (p) => chrome.runtime.getURL(p);
-  for (const [family, file, weight] of [['Thermostat Source Sans', 'fonts/SourceSans3.woff2', '200 900'], ['Thermostat Fraunces', 'fonts/Fraunces.woff2', '300 900']]) {
+  for (const [family, file, weight] of [['Thermostat Red Hat', 'fonts/RedHatText.woff2', '200 900'], ['Thermostat Fraunces', 'fonts/Fraunces.woff2', '300 900']]) {
     try { const f = new FontFace(family, `url(${url(file)})`, { weight }); document.fonts.add(f); f.load().catch(() => {}); } catch {}
   }
 
@@ -278,7 +278,7 @@
 
   function CSS() {
     return `
-:host { all: initial; position: fixed; z-index: 2147483000; color-scheme: light dark; font: 500 14px/1.35 'Thermostat Source Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
+:host { all: initial; position: fixed; z-index: 2147483000; color-scheme: light dark; font: 500 15px/1.35 'Thermostat Red Hat', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased;
   --ink: light-dark(#16130f, #f3f0ea); --panel: light-dark(#fbfaf6, #1f1e1c); --panel2: light-dark(#f1ece2, #2a2826);
   --text: light-dark(rgba(22,19,15,.9), rgba(243,240,234,.95)); --text2: light-dark(rgba(22,19,15,.7), rgba(243,240,234,.8));
   --line: light-dark(rgba(22,19,15,.14), rgba(255,255,255,.13)); --line2: light-dark(rgba(22,19,15,.08), rgba(255,255,255,.07));
@@ -301,7 +301,7 @@ button { font: inherit; color: inherit; }
 .pill:hover { transform: translateY(-1px); }
 :host(.dragging) .pill { cursor: grabbing; transform: scale(1.04); transition: none; }
 .pill .num { font: 600 22px/1 'Thermostat Fraunces', Georgia, serif; letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
-.pill .word { font-weight: 650; font-size: 14px; color: var(--text2); white-space: nowrap; }
+.pill .word { font-weight: 650; font-size: 15px; color: var(--text2); white-space: nowrap; }
 .flag { position: absolute; top: 2px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--panel); }
 .dial { display: block; overflow: visible; } .dial path { fill: none; stroke-width: 5; stroke-linecap: round; } .dial .track { stroke: var(--h0); } .dial .fill { stroke: var(--heat); transition: stroke-dasharray .5s var(--ease); }
 :host([data-level="0"]) .dial .fill { stroke: transparent; }
@@ -315,7 +315,7 @@ button { font: inherit; color: inherit; }
 :host([data-motion="reduce"]) .card, :host([data-motion="reduce"]) .pill, :host([data-motion="reduce"]) .dial .fill { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .card, .pill, .dial .fill { animation: none; transition: none; } }
 
-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } header img { border-radius: 6px; } .ttl { font-weight: 650; font-size: 14px; color: var(--text2); } .sp { flex: 1; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } header img { border-radius: 6px; } .ttl { font-weight: 650; font-size: 15px; color: var(--text2); } .sp { flex: 1; }
 .ic { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--text2); } .ic:hover { background: var(--h0); color: var(--text); }
 .ic svg, .ic2 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hero { display: flex; align-items: center; gap: 14px; }
@@ -323,26 +323,26 @@ header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } hea
 .big .num { font: 600 40px/.9 'Thermostat Fraunces', Georgia, serif; letter-spacing: -.045em; color: var(--ink); font-variant-numeric: lining-nums; }
 .big .scale { height: 5px; border-radius: 3px; background: var(--h0); overflow: hidden; } .big .scale i { display: block; height: 100%; border-radius: 3px; background: var(--heat); }
 .hero .phrase { font-size: 19px; line-height: 1.2; text-wrap: balance; font-weight: 700; letter-spacing: -.015em; color: var(--ink); }
-.k { font-size: 13px; color: var(--text2); }
+.k { font-size: 14px; color: var(--text2); }
 .spark { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: 14px; }
 .spark i { flex: 1; min-width: 0; border-radius: 3px; background: var(--h0); }
 .spark i.l1 { background: var(--h1); } .spark i.l2 { background: var(--h2); } .spark i.l3 { background: var(--h3); } .spark i.l4 { background: var(--h4); }
 .spark i.now { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--text2); }
-.sparkk { display: flex; justify-content: space-between; margin-top: 5px; font-size: 12px; }
-.lbl { margin: 14px 0 4px; font-size: 13px; font-weight: 650; color: var(--text2); }
+.sparkk { display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; }
+.lbl { margin: 14px 0 4px; font-size: 14px; font-weight: 650; color: var(--text2); }
 .next { list-style: none; margin: 0; padding: 0; }
 .next li { padding: 7px 0; border-top: 1px solid var(--line2); display: flex; flex-direction: column; gap: 2px; } .next li:first-child { border-top: 0; padding-top: 2px; }
-.next .t { font-weight: 600; font-size: 14.5px; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .next a.t[href]:hover { text-decoration: underline; }
-.next .m { font-size: 13px; color: var(--text2); }
+.next .t { font-weight: 600; font-size: 15.5px; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .next a.t[href]:hover { text-decoration: underline; }
+.next .m { font-size: 14px; color: var(--text2); }
 .rows { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
-.row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--panel2); font-size: 13.5px; text-align: left; width: 100%; } .row b { font-weight: 650; color: var(--text); white-space: nowrap; }
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--panel2); font-size: 14.5px; text-align: left; width: 100%; } .row b { font-weight: 650; color: var(--text); white-space: nowrap; }
 .row.hot b { color: var(--hot-ink); } .row.act { cursor: pointer; } .row.act:hover { background: var(--h0); }
-.note { margin-top: 12px; padding: 9px 11px; border-radius: 12px; font-size: 13.5px; } .note.warn { background: light-dark(#fff1d6, #3a2a10); color: light-dark(#6b4100, #ffd68a); }
+.note { margin-top: 12px; padding: 9px 11px; border-radius: 12px; font-size: 14.5px; } .note.warn { background: light-dark(#fff1d6, #3a2a10); color: light-dark(#6b4100, #ffd68a); }
 footer { display: flex; gap: 8px; margin-top: 14px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px; background: var(--panel); font-weight: 650; font-size: 14px; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px; background: var(--panel); font-weight: 650; font-size: 15px; cursor: pointer; }
 .btn.pri { flex: 1; background: var(--ink); color: var(--panel); border-color: transparent; } .btn.pri:hover { opacity: .9; }
 .btn.ic2 { width: 38px; padding: 0; } .btn.ic2:hover { background: var(--panel2); } .btn.busy svg { animation: spin .9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
-.foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; }
+.foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13.5px; }
 .lnk { border: 0; background: none; padding: 0; cursor: pointer; color: var(--text2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line); font-size: inherit; } .lnk:hover { color: var(--text); }
 `;
   }
