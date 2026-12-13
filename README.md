@@ -6,6 +6,42 @@ Built for the University of Michigan's Canvas (`umich.instructure.com`). Everyth
 
 Version 1.0.0. See [CHANGELOG.md](CHANGELOG.md).
 
+## Install
+
+Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chrome or another Chromium browser (Edge, Brave, Arc).
+
+**With Git (easiest to keep updated)**
+
+1. Clone the repository somewhere it can stay:
+   ```
+   git clone https://github.com/yypark120/thermostat.git
+   ```
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Choose **Load unpacked** and pick the `extension` folder inside `thermostat`.
+4. Follow the setup that opens.
+
+**Without Git**
+
+1. Download `thermostat-<version>.zip` from the [latest release](https://github.com/yypark120/thermostat/releases/latest) and unzip it somewhere it can stay (not Downloads, if you clean that out).
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the unzipped `thermostat` folder.
+4. Follow the setup that opens.
+
+Chrome may show a "Disable developer mode extensions" warning on startup. Choose Keep or close it; Thermostat keeps working.
+
+## Update
+
+Thermostat checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
+
+- **With Git:** run `git pull` in the `thermostat` folder.
+- **Without Git:** download the new zip and unzip it over the old `thermostat` folder, replacing its files. Keep the same folder.
+
+Thermostat notices the new files and reloads itself at its next Canvas check (every 30 minutes by default), or right away the next time Chrome starts or you open the dashboard. To apply it immediately, press the reload arrow on Thermostat's card in `chrome://extensions`.
+
+Don't remove the extension to update it: removing it deletes your settings, syllabi and history.
+
+Fully automatic updates come with the Chrome Web Store listing.
+
 ## What you see
 
 - **Heat index.** A dial from 0 to 100 for the next seven days. 100 is the heaviest seven days of the term, so the number is relative. The last quarter of the dial is the redline.
@@ -52,42 +88,6 @@ The look follows Dia and Ardia: warm paper, a serif reserved for the big numbers
 - Readings are read from schedule tables and "Read: …" lines. A reading cell that a PDF merges into the topic column can lose part of its text.
 - Weekly hours are only as good as the syllabus. Most syllabi state no figure, so expect to fill some in.
 - Grade weights run high early in a term, because only posted assignments count.
-
-## Install
-
-Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chrome or another Chromium browser (Edge, Brave, Arc).
-
-**With Git (easiest to keep updated)**
-
-1. Clone the repository somewhere it can stay:
-   ```
-   git clone https://github.com/yypark120/thermostat.git
-   ```
-2. Open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Choose **Load unpacked** and pick the `extension` folder inside `thermostat`.
-4. Follow the setup that opens.
-
-**Without Git**
-
-1. Download `thermostat-<version>.zip` from the [latest release](https://github.com/yypark120/thermostat/releases/latest) and unzip it somewhere it can stay (not Downloads, if you clean that out).
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the unzipped `thermostat` folder.
-4. Follow the setup that opens.
-
-Chrome may show a "Disable developer mode extensions" warning on startup. Choose Keep or close it; Thermostat keeps working.
-
-## Update
-
-Thermostat checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
-
-- **With Git:** run `git pull` in the `thermostat` folder.
-- **Without Git:** download the new zip and unzip it over the old `thermostat` folder, replacing its files. Keep the same folder.
-
-Thermostat notices the new files and reloads itself at its next Canvas check (every 30 minutes by default), or right away the next time Chrome starts or you open the dashboard. To apply it immediately, press the reload arrow on Thermostat's card in `chrome://extensions`.
-
-Don't remove the extension to update it: removing it deletes your settings, syllabi and history.
-
-Fully automatic updates come with the Chrome Web Store listing.
 
 ## Develop
 
