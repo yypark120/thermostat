@@ -4,6 +4,8 @@ A Chrome extension that shows how much work lands on each day and week across al
 
 Built for the University of Michigan's Canvas (`umich.instructure.com`). Everything stays in Chrome's local storage. There is no server, account or analytics.
 
+Version 1.0.0. See [CHANGELOG.md](CHANGELOG.md).
+
 ## What you see
 
 - **Heat index.** A dial from 0 to 100 for the next seven days. 100 is the heaviest seven days of the term, so the number is relative. The last quarter of the dial is the redline.
