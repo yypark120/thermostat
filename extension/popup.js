@@ -10,7 +10,19 @@ function el(tag, props = {}, ...kids) {
   for (const k of kids) if (k != null) e.append(k);
   return e;
 }
-const open = (hash = '') => { chrome.runtime.sendMessage({ type: 'open', hash }); window.close(); };
+// Open the dashboard from here and close only once the tab is up. Messaging the background and closing
+// at once lost the first click whenever the service worker was asleep.
+const open = async (hash = '') => {
+  const base = chrome.runtime.getURL('dashboard.html');
+  try {
+    const [existing] = await chrome.tabs.query({ url: `${base}*` });
+    if (existing) {
+      await chrome.tabs.update(existing.id, { active: true, url: `${base}${hash}` });
+      await chrome.windows.update(existing.windowId, { focused: true });
+    } else await chrome.tabs.create({ url: `${base}${hash}` });
+  } catch { await chrome.tabs.create({ url: `${base}${hash}` }); }
+  window.close();
+};
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const longDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
