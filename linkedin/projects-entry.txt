@@ -1,0 +1,11 @@
+A free, open-source Chrome extension that shows how much coursework lands on each day across a student's Canvas courses and syllabi, and warns before a week gets too heavy. It reads Canvas and syllabus files in the browser and keeps everything in Chrome's local storage. Version 1.0.0 released Dec 2026.
+• Heat index: scores the next 7 days against the term's busiest week on a 0–100° scale, shown as a dial, a term-long thermograph and a day-by-day heat map
+• Grade weighting: weights each item by its share of the final grade, using Canvas weighted groups, the syllabus grading breakdown or points; then scales it by type (an exam counts 3×, homework 1.2×) and spreads it over the days before it's due
+• Syllabus parsing: reads syllabus pages, PDFs (pdf.js) and Word files for due dates, readings missing from Canvas and stated weekly hours, and checks them again each day for changes made mid-semester
+• Date conflicts: flags dates where Canvas, the syllabus and course announcements disagree, shows which source changed, and records every choice in an activity log where it can be undone
+• Alerts: a draggable heat limit on the chart, with notifications when a day goes over it or an assignment is added, moved or removed
+• Canvas integration: a mini thermostat floats on the Canvas dashboard inside a shadow DOM, so it works alongside dashboard mods like BetterCampus
+• Accessibility: light and dark themes, four colorblind palettes, high contrast, numbers on the heat map and reduced motion
+• Testing and release: 96 unit tests on synthetic Canvas responses and sample syllabus text; GitHub Actions runs them on every push, and a version tag publishes a release with an installable zip
+• Updates: checks GitHub for new releases and reloads itself when newer files land in its folder
+• Privacy: Manifest V3, Canvas access is an optional permission, and there is no server, account or analytics

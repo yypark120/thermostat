@@ -8,7 +8,15 @@ Version 1.0.0. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chrome or another Chromium browser (Edge, Brave, Arc).
+Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chrome or another Chromium browser (Edge, Brave, Arc). Whichever way you download it, Chrome needs the folder that has `manifest.json` directly inside it.
+
+**From the release zip (no Git needed)**
+
+1. Download `thermostat-<version>.zip` from the [latest release](https://github.com/yypark120/thermostat/releases/latest). Use that file, not GitHub's "Source code" links.
+2. Unzip it somewhere it can stay (not Downloads, if you clean that out). You get a folder named `thermostat` with `manifest.json` in it. This zip has no `extension` folder.
+3. Open `chrome://extensions` and turn on **Developer mode** (top right).
+4. Choose **Load unpacked** and pick the `thermostat` folder.
+5. Follow the setup that opens.
 
 **With Git (easiest to keep updated)**
 
@@ -16,16 +24,13 @@ Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chr
    ```
    git clone https://github.com/yypark120/thermostat.git
    ```
-2. Open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Choose **Load unpacked** and pick the `extension` folder inside `thermostat`.
-4. Follow the setup that opens.
-
-**Without Git**
-
-1. Download `thermostat-<version>.zip` from the [latest release](https://github.com/yypark120/thermostat/releases/latest) and unzip it somewhere it can stay (not Downloads, if you clean that out).
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the unzipped `thermostat` folder.
+3. Choose **Load unpacked** and pick `thermostat/extension`, the folder inside the clone that has `manifest.json`.
 4. Follow the setup that opens.
+
+The green **Code → Download ZIP** button and the release's "Source code" zips work the same way as the clone: pick the `extension` folder inside them.
+
+If Chrome says "Manifest file is missing or unreadable", you picked a folder one level too high or too low. Pick the one with `manifest.json` directly inside.
 
 Chrome may show a "Disable developer mode extensions" warning on startup. Choose Keep or close it; Thermostat keeps working.
 
@@ -34,7 +39,7 @@ Chrome may show a "Disable developer mode extensions" warning on startup. Choose
 Thermostat checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
 
 - **With Git:** run `git pull` in the `thermostat` folder.
-- **Without Git:** download the new zip and unzip it over the old `thermostat` folder, replacing its files. Keep the same folder.
+- **Release zip:** download the new zip and unzip it over the old `thermostat` folder, replacing its files. Keep the same folder.
 
 Thermostat notices the new files and reloads itself at its next Canvas check (every 30 minutes by default), or right away the next time Chrome starts or you open the dashboard. To apply it immediately, press the reload arrow on Thermostat's card in `chrome://extensions`.
 
