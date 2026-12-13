@@ -425,3 +425,7 @@ body.popup { width: 340px; height: auto; } body.popup::after { display: none; }
 /* Small buttons in a panel header center on the title without making the header taller, so titles line up across panels. */
 .ph > .btn.sm { margin: -4px 0; }
 .ph:has(> .btn.sm) { padding-bottom: 12px; }
+/* The all-clear light breathes slowly, like a standby lamp. */
+.allclear i { animation: standby 3.2s ease-in-out infinite; }
+@keyframes standby { 50% { opacity: .4; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 8%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .allclear i { animation: none; } }
