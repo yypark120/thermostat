@@ -623,7 +623,6 @@ function renderMap(daily) {
     host.style.setProperty('--cell', `${px}px`);
     host.style.setProperty('--gap', `${GAP}px`);
   }
-  const COL = (parseFloat(host.style.getPropertyValue('--cell')) || 18) + GAP;
   let col = 0;
   let lastMonth = -1;
   let hasToday = false;
@@ -633,7 +632,7 @@ function renderMap(daily) {
       if (mid.getMonth() !== lastMonth) {
         lastMonth = mid.getMonth();
         const label = el('span', { textContent: mid.toLocaleDateString('en-US', { month: 'short' }) });
-        label.style.left = `${(col / 7) * COL}px`;
+        label.style.left = `calc(${col / 7} * (var(--cell) + var(--gap)))`;
         months.append(label);
       }
     }
@@ -649,6 +648,10 @@ function renderMap(daily) {
     b.addEventListener('click', () => select(thisDay, daily));
     heat.append(b);
   }
+  // The size above is an estimate from fixed paddings. Text and scrollbars measure differently across
+  // systems (Windows showed a few pixels of scroll), so shrink cells until the grid fits for real.
+  const wrap = host.querySelector('.mapwrap');
+  for (let px = parseFloat(host.style.getPropertyValue('--cell')) || 18; px > 12 && (wrap.scrollWidth > wrap.clientWidth || host.scrollHeight > host.clientHeight); px--) host.style.setProperty('--cell', `${px - 1}px`);
   if (!selected || !heat.querySelector(`[data-day="${selected}"]`)) selected = daily.has(today) ? today : keys.find((k) => k >= today) || keys[keys.length - 1];
   select(selected, daily);
 }
