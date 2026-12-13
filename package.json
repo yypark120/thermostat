@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "description": "Chrome extension that shows how much work lands on each day and week across all your Canvas courses, and tells you when it changes.",
   "scripts": {
-    "test": "TZ=America/Detroit node --test test/",
+    "test": "TZ=America/Detroit node --test test/*.test.js",
     "icons": "node scripts/make-icons.mjs"
   }
 }
