@@ -385,7 +385,7 @@ function renderHero(items, daily, series) {
   const hrs = weeklyHours();
   $('stats').replaceChildren(
     hrs.known
-      ? stat('Hours a week', `${fmtHours(hrs.total)}h`, hrs.known === hrs.of ? 'Readings, homework, etc.' : `Readings, homework, etc. · ${hrs.known}/${hrs.of} courses`)
+      ? stat('Hours a week', `${fmtHours(hrs.total)}h${hrs.known < hrs.of ? '+' : ''}`, hrs.known === hrs.of ? 'Readings, homework, etc.' : `Readings, homework, etc. · ${hrs.known}/${hrs.of} courses`)
       : stat('Hours a week', '–', 'Readings, homework, etc. · set in Settings'),
     stat('Next 7 days', String(next7.length), busiest ? `Busiest ${fmtLong(keyDate(busiest[0]))}, ${busiest[1]}` : 'Clear'),
     stat('Hottest week', heaviest ? fmtShort(keyDate(heaviest.week)) : 'None', heaviest ? plural(heaviest.items.length, 'item') : 'No upcoming work'));
@@ -600,7 +600,7 @@ function renderMap(daily) {
   $('map').hidden = false;
   if (!keys.length) {
     $('map').querySelector('.mapwrap').hidden = true;
-    $('detail').replaceChildren(el('div', { className: 'mut', textContent: 'Nothing to show yet.' }));
+    $('dayHead').replaceChildren(); $('detail').replaceChildren(el('div', { className: 'mut', textContent: 'Nothing to show yet.' }));
     return;
   }
   $('map').querySelector('.mapwrap').hidden = false;
@@ -655,7 +655,9 @@ function select(day, daily) {
   const cell = daily.get(day);
   const today = dayKey(new Date());
   const detail = $('detail');
-  detail.replaceChildren(el('h3', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`, el('span', { className: 'tag', textContent: HEAT_WORD[heatOf(cell?.load || 0)] })));
+  // The date and heat sit in the panel's header line, so they stay in view while the list scrolls.
+  $('dayHead').replaceChildren(el('b', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`), el('span', { className: 'tag', textContent: HEAT_WORD[heatOf(cell?.load || 0)] }));
+  detail.replaceChildren();
   if (!cell) { detail.append(el('div', { className: 'mut', textContent: 'Nothing due or building up.' })); return; }
   const ul = el('ul');
   for (const it of [...cell.items].sort((a, b) => b.weightPct - a.weightPct || (a.dueAt < b.dueAt ? -1 : 1))) {
