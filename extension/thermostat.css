@@ -189,8 +189,13 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
   linear-gradient(180deg, var(--sheen), transparent 40%), var(--panel); }
 .panel > * { min-width: 0; }
 .dial { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 0 20px 18px; overflow: auto; }
-.gauge { position: relative; width: 100%; max-width: 440px; margin: 4px auto 0; aspect-ratio: 240 / 214; flex: none; }
-.gauge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* The face and the reading share one grid cell, so the reading stays in flow: the gauge grows to fit it and
+   whatever follows (the Peak tell-tale) is pushed down instead of covered. Sizes follow the gauge's own width
+   (cqi), not the viewport's, since the dial column is clamped and doesn't track the window. */
+.gauge { display: grid; width: 100%; max-width: 440px; margin: 4px auto 0; flex: none; container-type: inline-size; }
+.gauge > * { grid-area: 1 / 1; min-width: 0; }
+/* The bottom ~8% of the viewBox is empty under the arc ends; let it tuck under what follows. */
+.gauge svg { width: 100%; height: auto; aspect-ratio: 240 / 214; margin-bottom: -8%; display: block; overflow: visible; }
 .gauge .zone { fill: none; stroke-width: 4.5; stroke-linecap: butt; }
 .gauge .track { fill: none; stroke: var(--fill2); stroke-width: 9; stroke-linecap: round; }
 .gauge .val { fill: none; stroke: url(#gaugeGrad); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1.3s var(--ease); }
@@ -200,13 +205,13 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 .gauge .needle .blade { fill: var(--ink); } .gauge .needle .tipcolor { fill: var(--h4); }
 .gauge .hub { fill: var(--panel); stroke: var(--ink); stroke-width: 2.6; } .gauge .hubdot { fill: var(--h4); }
 /* Low enough that the needle passes above the reading at 0 and 100. */
-.gauge .read { position: absolute; left: 0; right: 0; top: 73%; text-align: center; }
-.gauge .num { font: 500 clamp(38px, 3.6vw, 52px)/.95 var(--serif); letter-spacing: -.045em; font-variant-numeric: lining-nums; }
+.gauge .read { align-self: start; margin-top: 65.1%; text-align: center; } /* 73% down the face: .73 × 214/240 of its width */
+.gauge .num { font: 500 clamp(38px, 12cqi, 52px)/.95 var(--serif); letter-spacing: -.045em; font-variant-numeric: lining-nums; }
 .gauge .num { position: relative; display: inline-block; } .gauge .num::after { content: '°'; position: absolute; left: 100%; top: 0; margin-left: .02em; font-size: .6em; line-height: 1; }
-.gauge .word { font: 600 clamp(14px, 1.2vw, 16px)/1.2 var(--ui); margin-top: 4px; color: var(--text2); }
+.gauge .word { font: 600 clamp(14px, 3.6cqi, 16px)/1.2 var(--ui); margin-top: 4px; color: var(--text2); }
 /* Peak day: a warning light printed into the gauge face under the reading, like the tell-tales on a car's
    cluster. Unlit it is a faint outline; lit, it glows amber for a busy day and red for the hottest. */
-.telltale { align-self: center; display: flex; align-items: center; gap: 8px; margin: -16px auto 0; padding: 4px 10px; position: relative; z-index: 1; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--gray);
+.telltale { align-self: center; display: flex; align-items: center; gap: 8px; margin: 4px auto 0; padding: 4px 10px; position: relative; z-index: 1; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--gray);
   --lamp: var(--gray); transition: background .2s var(--ease); }
 .telltale[data-level="1"], .telltale[data-level="2"] { --lamp: #ffb005; }
 .telltale[data-level="3"] { --lamp: #ff8a1f; }
@@ -226,7 +231,7 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 @media (prefers-reduced-motion: reduce) { .telltale .lamp { animation: none; } }
 .meters { display: flex; flex-direction: column; margin-top: 6px; border-top: 1px solid var(--line); }
 .stat { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 11px 0; border-bottom: 1px solid var(--line2); }
-.stat .k { grid-column: 1; } .stat .s { grid-column: 1; font-size: 14px; color: var(--gray); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat .k { grid-column: 1; } .stat .s { grid-column: 1; font-size: 14px; color: var(--gray); text-wrap: pretty; } /* wraps: the end ("1/5 courses") explains the "+" */
 .stat .v { grid-row: 1 / span 2; grid-column: 2; font: 500 34px/1 var(--serif); letter-spacing: -.035em; text-align: right; }
 .spark { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 14px; }
 .spark i { flex: 1; min-height: 4px; border-radius: 6px; background: var(--h0); transform-origin: bottom; animation: grow .6s var(--ease) both; animation-delay: calc(var(--c, 0) * 24ms); }
