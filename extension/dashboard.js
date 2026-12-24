@@ -889,7 +889,8 @@ chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' &
 // A note in the top bar when GitHub has a newer release, and the version line in Settings with a
 // manual check. The service worker does the checking (updates.js).
 function renderUpdate(u) {
-  const running = chrome.runtime.getManifest().version;
+  const { version: running, update_url } = chrome.runtime.getManifest();
+  if (update_url) { $('ver').textContent = `Thermostat ${running}. Everything stays in this browser.`; return; }
   const note = $('updNote');
   const available = u?.status === 'available';
   note.hidden = !available;

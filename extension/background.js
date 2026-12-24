@@ -127,7 +127,9 @@ async function setBadge(text, color) {
 // release exists so the dashboard can say so.
 const REMOTE_EVERY_MS = 12 * 60 * 60 * 1000;
 async function checkUpdates({ remote = false, force = false } = {}) {
-  const running = chrome.runtime.getManifest().version;
+  const { version: running, update_url } = chrome.runtime.getManifest();
+  // Chrome Web Store installs (the only ones with update_url) are updated by Chrome.
+  if (update_url) return { status: 'store' };
   try {
     const onDisk = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json();
     if (compareVersions(onDisk.version, running) !== 0) {
