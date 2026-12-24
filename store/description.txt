@@ -1,0 +1,19 @@
+Thermostat shows how much work is due on each day and week across all your Canvas courses, so you can see a heavy week before you're in it.
+
+It is built for the University of Michigan's Canvas (umich.instructure.com).
+
+What it does
+• Heat index: scores the next 7 days against your busiest week of the term, from 0 to 100 degrees
+• Term view: a chart and a heat map of every day in the term
+• Grade weighting: an exam worth 30% counts for more than a short homework
+• Syllabus reading: picks up due dates from syllabus pages, PDFs and Word files
+• Date checks: flags when Canvas, the syllabus and an announcement disagree about a date
+• Alerts: tells you when an assignment is added, moved or removed, or a day goes over the heat limit you set
+• A small thermostat on your Canvas dashboard
+
+Privacy
+Your Canvas data stays in your browser. There is no server, account or analytics.
+
+Thermostat is a free, open-source student project. It is not affiliated with or endorsed by the University of Michigan or Instructure.
+
+Source code: https://github.com/yypark120/thermostat

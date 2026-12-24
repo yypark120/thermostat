@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 (2026-12-24)
+
+- Chrome Web Store installs no longer check GitHub for new versions. Chrome updates them.
+
 ## 2.0.2 (2026-12-13)
 
 - Settings → Courses shows how much of each course's grade has no due dates, such as participation. That share adds no heat, so it explains why a course can look lighter than its grading suggests.
