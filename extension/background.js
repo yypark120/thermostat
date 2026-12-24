@@ -148,8 +148,6 @@ async function checkUpdates({ remote = false, force = false } = {}) {
     running,
     status: !latest ? 'unknown' : compareVersions(latest.version, running) > 0 ? 'available' : 'current',
     latest: latest?.version || '',
-    url: latest?.url || '',
-    zip: latest?.zip || '',
     notified: update?.notified || '',
   };
   if (next.status === 'available' && next.notified !== next.latest) {
@@ -175,10 +173,9 @@ export function refresh() {
 const MINI_FRESH_MS = 10 * 60 * 1000;
 async function syncIfStale() {
   const { snapshot, settings } = await chrome.storage.local.get(['snapshot', 'settings']);
-  if (!settings?.setupDone) return { refreshed: false };
-  if (snapshot?.fetchedAt && Date.now() - snapshot.fetchedAt < MINI_FRESH_MS) return { refreshed: false };
+  if (!settings?.setupDone) return;
+  if (snapshot?.fetchedAt && Date.now() - snapshot.fetchedAt < MINI_FRESH_MS) return;
   await refresh();
-  return { refreshed: true };
 }
 
 async function runRefresh() {

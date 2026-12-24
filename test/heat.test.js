@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint } from '../extension/heat.js';
+import { dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint, heatPhrase, HEAT_PHRASES } from '../extension/heat.js';
 
 const daily = new Map([
   ['2026-10-05', { load: 10, items: [{}] }],
@@ -48,8 +48,7 @@ test('monotonePath draws one cubic per segment and stays between neighbouring va
   assert.equal(monotonePath([[1, 2]]), 'M1,2');
 });
 
-test('heatPhrase picks a line for the level and keeps it for the day', async () => {
-  const { heatPhrase, HEAT_PHRASES } = await import('../extension/heat.js');
+test('heatPhrase picks a line for the level and keeps it for the day', () => {
   assert.ok(HEAT_PHRASES[4].includes(heatPhrase(90, '2026-12-12')));
   assert.ok(HEAT_PHRASES[1].includes(heatPhrase(10, '2026-12-12')));
   assert.equal(heatPhrase(90, '2026-12-12'), heatPhrase(95, '2026-12-12'));

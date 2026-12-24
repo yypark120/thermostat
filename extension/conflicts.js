@@ -70,19 +70,17 @@ export function computeConflicts({ items = [], syllabus = {}, courses = [], over
       }
     }
 
-    for (const ann of st.announcements || []) {
-      for (const ch of (ann.changes || []).filter((x) => x.confidence === 'high' && hasAssessmentWord(x.title))) {
-        const left = { label: `Announcement (${new Date(ann.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`, dueAt: ch.dueAt, url: ann.url };
-        const anySimilar = (list) => list.some((i) => similarity(ch.title, i.title) >= 0.5);
-        const hit = findConflict(ch, canvas);
-        if (hit) {
-          push('announcement-canvas', courseId, ch.title, left, { label: 'Canvas', dueAt: hit.item.dueAt, url: hit.item.url },
-            { itemId: hit.item.id, dueAt: ch.dueAt, canvasDueAt: items.find((i) => i.id === hit.item.id)?.dueAt || hit.item.dueAt, reason: 'announcement' });
-        } else if (!anySimilar(canvas)) {
-          const s = findConflict(ch, cands.filter((o) => !explainedCands.has(o.id)));
-          if (s) push('announcement-syllabus', courseId, ch.title, left, { label: asItem(s.item).label, dueAt: s.item.dueAt });
-          else if (!anySimilar(cands) && ch.title.split(/\s+/).length <= 8) push('announced-new', courseId, ch.title, left, null);
-        }
+    for (const { ann, ...ch } of announced) {
+      const left = { label: `Announcement (${new Date(ann.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`, dueAt: ch.dueAt, url: ann.url };
+      const anySimilar = (list) => list.some((i) => similarity(ch.title, i.title) >= 0.5);
+      const hit = findConflict(ch, canvas);
+      if (hit) {
+        push('announcement-canvas', courseId, ch.title, left, { label: 'Canvas', dueAt: hit.item.dueAt, url: hit.item.url },
+          { itemId: hit.item.id, dueAt: ch.dueAt, canvasDueAt: items.find((i) => i.id === hit.item.id)?.dueAt || hit.item.dueAt, reason: 'announcement' });
+      } else if (!anySimilar(canvas)) {
+        const s = findConflict(ch, cands.filter((o) => !explainedCands.has(o.id)));
+        if (s) push('announcement-syllabus', courseId, ch.title, left, { label: asItem(s.item).label, dueAt: s.item.dueAt });
+        else if (!anySimilar(cands) && ch.title.split(/\s+/).length <= 8) push('announced-new', courseId, ch.title, left, null);
       }
     }
   }
@@ -92,15 +90,6 @@ export function computeConflicts({ items = [], syllabus = {}, courses = [], over
 // ---------- choices and their history ----------
 // Every choice about a conflict is logged so it can be undone later. A store is
 // { overrides, dismissed, choices }; these functions return a new one and never mutate.
-
-export const CHOICE_TEXT = {
-  use: 'Used the other date',
-  keep: 'Kept the Canvas date',
-  dismiss: 'Dismissed',
-  hide: 'Hid an updated date',
-  'restore-all': 'Restored all dismissed',
-  'reset-all': 'Went back to Canvas dates',
-};
 
 const MAX_CHOICES = 200;
 

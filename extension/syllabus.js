@@ -5,7 +5,7 @@ import { htmlToText } from './text.js';
 import { extractCandidates, extractChanges, matchesCanvas, findConflict, PARSER_VERSION } from './dates.js';
 import { applyOverrides } from './conflicts.js';
 import { extractReadings, extractWorkload, pickWorkload } from './workload.js';
-import { extractBreakdown, applyBreakdown, weightSource, fit } from './grading.js';
+import { extractBreakdown, applyBreakdown, fit } from './grading.js';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_PAGES = 12;
@@ -206,8 +206,6 @@ function breakdownPct(title, rows = []) {
   const hit = rows.find((r) => fit(r.label, title) === 1);
   return hit ? hit.pct : 0;
 }
-
-export { weightSource };
 
 // opts.readings: false leaves syllabus readings out.
 export function mergeSyllabus(canvasItems, syllabus = {}, courses = [], overrides = {}, opts = {}) {

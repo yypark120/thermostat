@@ -41,6 +41,5 @@ export function describe(change) {
     case 'moved': return `Moved: ${base}, ${fmtDay(change.from)} to ${fmtDay(item.dueAt)}`;
     case 'points': return `Points: ${base}, ${change.from} to ${item.points}`;
     case 'removed': return `Removed: ${base}`;
-    default: return base;
   }
 }

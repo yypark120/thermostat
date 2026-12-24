@@ -85,7 +85,6 @@ export function buildItems(course, assignments, groups) {
         title: a.name,
         dueAt: a.due_at,
         points: a.points_possible ?? 0,
-        countable: countable(a),
         group: groupName.get(a.assignment_group_id) || '',
         weightPct: round2(weightPct),
         kind: classify(a.name, a.submission_types || []),

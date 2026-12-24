@@ -4,7 +4,6 @@ import { UPDATE_HELP_URL } from './updates.js';
 // dashboard. Everything else lives there. Numbers come from the same `mini`
 // summary the Canvas floater uses, so the two always agree.
 
-const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
   for (const k of kids) if (k != null) e.append(k);
@@ -36,7 +35,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const longDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 async function main() {
-  const body = $('body');
+  const body = document.getElementById('body');
   const { settings = {}, mini, update } = await chrome.storage.local.get(['settings', 'mini', 'update']);
   if (!settings.setupDone) {
     body.append(

@@ -85,7 +85,6 @@
 
     host.style.setProperty(pos.side === 'left' ? 'left' : 'right', `${MARGIN}px`);
     host.style.removeProperty(pos.side === 'left' ? 'right' : 'left');
-    host.style.bottom = '';
     host.dataset.side = pos.side;
     host.dataset.v = pos.v;
 
@@ -106,14 +105,13 @@
     const pr = pill.getBoundingClientRect();
     const st = card.style;
     st.left = st.right = st.top = st.bottom = '';
-    const inner = pos.side === 'right' ? 'right' : 'left';
     if (pos.v === 'middle') {
       st.maxHeight = `${innerHeight - 2 * EDGE}px`;
       const h = card.offsetHeight;
       st.top = `${clamp(pr.top + pr.height / 2 - h / 2, EDGE, innerHeight - h - EDGE)}px`;
-      st[inner] = `${pos.side === 'right' ? vw() - pr.left + GAP : pr.right + GAP}px`;
+      st[pos.side] = `${pos.side === 'right' ? vw() - pr.left + GAP : pr.right + GAP}px`;
     } else {
-      st[inner] = `${MARGIN}px`;
+      st[pos.side] = `${MARGIN}px`;
       if (pos.v === 'top') { st.top = `${pr.bottom + GAP}px`; st.maxHeight = `${innerHeight - pr.bottom - GAP - EDGE}px`; }
       else { st.bottom = `${innerHeight - pr.top + GAP}px`; st.maxHeight = `${pr.top - GAP - EDGE}px`; }
     }
@@ -164,8 +162,7 @@
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'close') { open = false; render(); pill.focus(); }
-    else if (act === 'open') send({ type: 'open', hash: '#overview' });
-    else if (act === 'check') send({ type: 'open', hash: '#overview' });
+    else if (act === 'open' || act === 'check') send({ type: 'open', hash: '#overview' });
     else if (act === 'updates') send({ type: 'open', hash: '#updates' });
     else if (act === 'setup') send({ type: 'open-setup' });
     else if (act === 'refresh') sync(true); else if (act === 'hide') {
@@ -208,7 +205,6 @@
     addEventListener('pointercancel', onUp, true);
   });
   function onMove(e) {
-    if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
     e.preventDefault();
     if (!drag.moved) {
@@ -228,14 +224,14 @@
     removeEventListener('pointermove', onMove, true);
     removeEventListener('pointerup', onUp, true);
     removeEventListener('pointercancel', onUp, true);
-    if (!drag) return;
     const moved = drag.moved;
     drag = null;
     host.classList.remove('dragging');
     if (!moved) { if (e.type === 'pointerup') { open = !open; render(); if (open) sync(); } return; }
     const n = nearest();
     slots.hidden = true;
-    if (n) { const [side, v] = n.dataset.slot.split('-'); pos = { side, v }; }
+    const [side, v] = n.dataset.slot.split('-');
+    pos = { side, v };
     render();
     store()?.set({ miniPos: pos });
   }
@@ -266,15 +262,13 @@
     render();
     if (settings.setupDone && settings.miniOnCanvas !== false) sync();
   });
-  try {
-    chrome.storage.onChanged.addListener((ch, area) => {
-      if (area !== 'local') return;
-      if (ch.mini) mini = ch.mini.newValue;
-      if (ch.settings) settings = ch.settings.newValue || {};
-      if (Object.keys(LOOK).some((k) => k in ch)) store()?.get(LOOK).then(applyLook);
-      if (ch.mini || ch.settings) render();
-    });
-  } catch {}
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local') return;
+    if (ch.mini) mini = ch.mini.newValue;
+    if (ch.settings) settings = ch.settings.newValue || {};
+    if (Object.keys(LOOK).some((k) => k in ch)) store()?.get(LOOK).then(applyLook);
+    if (ch.mini || ch.settings) render();
+  });
 
   function CSS() {
     return `

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { htmlToText, docxToText, wordXmlToText, pdfItemsToLines, decodeEntities } from '../extension/text.js';
 
-// Builds a minimal zip with one deflated entry.
 function zipOne(name, content, { stored = false } = {}) {
   const data = Buffer.from(content);
   const comp = stored ? data : deflateRawSync(data);
@@ -20,7 +19,6 @@ function zipOne(name, content, { stored = false } = {}) {
   central.writeUInt32LE(comp.length, 20);
   central.writeUInt32LE(data.length, 24);
   central.writeUInt16LE(nameBuf.length, 28);
-  central.writeUInt32LE(0, 42);
   const eocd = Buffer.alloc(22);
   eocd.writeUInt32LE(0x06054b50, 0);
   eocd.writeUInt16LE(1, 8);

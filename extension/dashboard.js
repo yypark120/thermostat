@@ -1,11 +1,11 @@
 import { UPDATE_HELP_URL } from './updates.js';
 import { ORIGIN } from './canvas.js';
 import { DEFAULT_KINDS, dailyLoad, weeklyLoad, levelFn, crunchWeeks, dayKey, addDays, weekKeyOf } from './score.js';
-import { mergeSyllabus, syncCourse, weightSource } from './syllabus.js';
-import { undatedShare } from './grading.js';
+import { mergeSyllabus, syncCourse } from './syllabus.js';
+import { undatedShare, weightSource } from './grading.js';
 import { PARSER_VERSION } from './dates.js';
 import { parsers } from './parsers.js';
-import { computeConflicts, recordChoice, toggleChoice, CHOICE_TEXT } from './conflicts.js';
+import { computeConflicts, recordChoice, toggleChoice } from './conflicts.js';
 import { bindThemeControl, savePref, motionReduced } from './theme.js';
 import { HEAT_WORDS, dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint } from './heat.js';
 
@@ -24,7 +24,6 @@ const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'nume
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const HEAT_WORD = HEAT_WORDS;
 const KIND_LABEL = { reading: 'Reading', exam: 'Exam', project: 'Project', paper: 'Paper', problemset: 'Problem set', quiz: 'Quiz', discussion: 'Discussion', other: 'Other' };
 
 let data = null; // what load() last read
@@ -225,7 +224,6 @@ function toast(text, undoId) {
 // ---------- activity: Canvas changes, announcement updates, your choices ----------
 
 let feedFilter = 'all';
-const fmtClock = (t) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const dayLabel = (t) => {
   const k = dayKey(new Date(t));
   const today = dayKey(new Date());
@@ -255,7 +253,7 @@ function feedEntries(log, explained, choices) {
       : e.action === 'keep' ? `You kept Canvas's ${fmtShort(new Date(e.right.dueAt))} over ${fmtShort(new Date(e.left.dueAt))}`
       : e.action === 'hide' ? 'You hid this update' : 'You dismissed this conflict';
     out.push({ kind: 'mine', tone: e.undoneAt ? 'undone' : 'mine', at: e.at, title: e.title, course: e.course,
-      what: e.undoneAt ? `${what} · undone ${fmtClock(e.undoneAt)}` : what, undone: !!e.undoneAt,
+      what: e.undoneAt ? `${what} · undone ${fmtTime(e.undoneAt)}` : what, undone: !!e.undoneAt,
       action: { label: e.undoneAt ? 'Redo' : 'Undo', fn: () => flipChoice(e.id) } });
   }
   return out.sort((a, b) => (a.at < b.at ? 1 : -1));
@@ -276,7 +274,7 @@ function renderFeed(log, explained, choices) {
     if (d !== day) { day = d; box.append(el('div', { className: 'fday', textContent: d })); }
     const title = e.url ? el('a', { href: e.url, target: '_blank', rel: 'noreferrer', textContent: e.title }) : e.title;
     box.append(el('div', { className: `frow ${e.tone}${e.undone ? ' undone' : ''}` },
-      el('span', { className: 'ftime', textContent: fmtClock(e.at) }),
+      el('span', { className: 'ftime', textContent: fmtTime(e.at) }),
       el('i', { className: 'fdot', title: { canvas: 'Canvas', ann: 'Announcement', mine: 'Your choice' }[e.kind] }),
       el('div', { className: 'fbody' }, el('div', { className: 'ft' }, title, el('span', { className: 'tag', textContent: e.course })), el('div', { className: 'fm' }, ...[].concat(e.what))),
       e.action ? el('button', { className: 'btn sm ghost', textContent: e.action.label, onclick: e.action.fn }) : el('span')));
@@ -419,7 +417,7 @@ function renderHero(items, daily, series) {
     const d = keyDate(peakDay.day), lvl = heatOf(peakDay.load);
     $('stickerText').textContent = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
     sticker.dataset.level = String(Math.max(1, lvl));
-    sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORD[lvl]})`;
+    sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORDS[lvl]})`;
     sticker.setAttribute('aria-label', `Show the busiest day coming up, ${fmtLong(d)}`);
     sticker.onclick = () => select(peakDay.day, daily);
   } else {
@@ -604,7 +602,6 @@ function renderMap(daily) {
   months.replaceChildren();
   const keys = [...daily.keys()].sort();
   const today = dayKey(new Date());
-  $('map').hidden = false;
   if (!keys.length) {
     $('map').querySelector('.mapwrap').hidden = true;
     $('dayHead').replaceChildren(); $('detail').replaceChildren(el('div', { className: 'mut', textContent: 'Nothing to show yet.' }));
@@ -641,7 +638,7 @@ function renderMap(daily) {
     col++;
     const cell = daily.get(day);
     const n = cell?.items.length || 0;
-    const b = el('button', { className: `cell l${level(cell?.load || 0)}${day === today ? ' today' : ''}`, type: 'button', title: `${fmtLong(keyDate(day))}${n ? `: ${plural(n, 'item')}` : ''}`, 'aria-label': `${fmtLong(keyDate(day))}, ${HEAT_WORD[level(cell?.load || 0)].toLowerCase()}, ${plural(n, 'item')}` });
+    const b = el('button', { className: `cell l${level(cell?.load || 0)}${day === today ? ' today' : ''}`, type: 'button', title: `${fmtLong(keyDate(day))}${n ? `: ${plural(n, 'item')}` : ''}`, 'aria-label': `${fmtLong(keyDate(day))}, ${HEAT_WORDS[level(cell?.load || 0)].toLowerCase()}, ${plural(n, 'item')}` });
     b.dataset.day = day;
     if (n) b.dataset.n = String(n);
     b.style.setProperty('--c', String(Math.floor((col - 1) / 7)));
@@ -666,7 +663,7 @@ function select(day, daily) {
   const today = dayKey(new Date());
   const detail = $('detail');
   // The date and heat sit in the panel's header line, so they stay in view while the list scrolls.
-  $('dayHead').replaceChildren(el('b', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`), el('span', { className: 'tag', textContent: HEAT_WORD[heatOf(cell?.load || 0)] }));
+  $('dayHead').replaceChildren(el('b', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`), el('span', { className: 'tag', textContent: HEAT_WORDS[heatOf(cell?.load || 0)] }));
   detail.replaceChildren();
   if (!cell) { detail.append(el('div', { className: 'mut', textContent: 'Nothing due or building up.' })); return; }
   const ul = el('ul');
