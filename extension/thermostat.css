@@ -223,7 +223,8 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 .telltale[data-level] .lamp { opacity: 1; filter: drop-shadow(0 0 3px var(--lamp)) drop-shadow(0 0 8px color-mix(in srgb, var(--lamp) 55%, transparent)); }
 .telltale .lamp .w { fill: none; stroke-width: 1.8; stroke-linecap: round; }
 .telltale[data-level="4"] .lamp { animation: lampGlow 2.4s ease-in-out infinite; }
-@keyframes lampGlow { 50% { filter: drop-shadow(0 0 2px var(--lamp)) drop-shadow(0 0 4px color-mix(in srgb, var(--lamp) 40%, transparent)); opacity: .8; } }
+/* Opacity only: animating the filter restyles and repaints every frame for as long as the lamp is on. */
+@keyframes lampGlow { 50% { opacity: .8; } }
 .telltale .ro { display: flex; align-items: baseline; gap: 6px; line-height: 1; }
 .telltale .ro small { font: 700 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gray); }
 .telltale .ro b { font: 600 14px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
