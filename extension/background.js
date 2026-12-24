@@ -6,6 +6,7 @@ import { dailySeries, daysOverSetpoint } from './heat.js';
 import { computeConflicts } from './conflicts.js';
 import { buildMini } from './summary.js';
 import { compareVersions, latestRelease } from './updates.js';
+import { politeFetch } from './limit.js';
 
 const ALARM = 'thermostat-refresh';
 const PERIOD_MIN = 30;
@@ -218,14 +219,16 @@ async function runRefresh() {
     // announcements. The first run records what exists without alerting about it.
     const store = await chrome.storage.local.get(['syllabus', 'overrides', 'dismissed', 'seenConflicts', 'seenHot']);
     const syllabus = store.syllabus || {};
-    for (const c of snap.courses) {
+    // A few courses at a time, waiting out Canvas rate limits.
+    const get = politeFetch(fetch);
+    await Promise.all(snap.courses.map(async (c) => {
       const st = syllabus[c.id] || { sources: [], candidates: [], decisions: {} };
       try {
-        syllabus[c.id] = { ...st, announcements: await fetchAnnouncementChanges(fetch, c, st.announcements || []) };
+        syllabus[c.id] = { ...st, announcements: await fetchAnnouncementChanges(get, c, st.announcements || []) };
       } catch (e) {
         if (e instanceof AuthError) throw e;
       }
-    }
+    }));
     const conflicts = computeConflicts({ items, syllabus, courses: snap.courses, overrides: store.overrides || {}, dismissed: store.dismissed || [] }).filter((c) => !c.resolved);
     const seenBefore = new Set(store.seenConflicts || []);
     const fresh = store.seenConflicts ? conflicts.filter((c) => !seenBefore.has(c.id)) : [];
