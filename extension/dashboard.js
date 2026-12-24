@@ -795,6 +795,7 @@ function renderSettings(settings, snapshot) {
 }
 
 async function saveSetting(patch) {
+  if (data) data.s.settings = { ...data.s.settings, ...patch }; // redraws read this, not storage
   const { settings = {} } = await chrome.storage.local.get('settings');
   await chrome.storage.local.set({ settings: { ...settings, ...patch } });
 }
