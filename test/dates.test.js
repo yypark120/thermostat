@@ -122,3 +122,13 @@ test('similarity and matching against Canvas items', () => {
   assert.equal(matchesCanvas(cand('Homework 3', 2026, 9, 18), items), false); // same day, different work
   assert.equal(matchesCanvas(cand('Final project', 2026, 12, 10), items), false);
 });
+
+test('a match stops counting more than seven days out, on repeat calls too', () => {
+  const items = [{ title: 'Homework 2: Distributions', dueAt: new Date(2026, 8, 10, 12).toISOString() }];
+  const cand = (d) => ({ title: 'Homework 2: Distributions', dueAt: new Date(2026, 8, d, 12).toISOString() });
+  for (let n = 0; n < 2; n++) {
+    assert.equal(matchesCanvas(cand(17), items), true);
+    assert.equal(matchesCanvas(cand(18), items), false);
+  }
+  assert.equal(similarity('', 'Homework 2'), 0);
+});

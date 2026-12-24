@@ -18,9 +18,19 @@ function el(tag, props = {}, ...kids) {
 }
 
 const keyDate = (key) => new Date(`${key}T12:00:00`);
-const fmtShort = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const fmtLong = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// The calendar formats thousands of dates per draw, and toLocaleDateString builds a new formatter
+// each time, so these are reused. load() remakes them in case the time zone has changed.
+let dateFormats;
+function makeDateFormats() {
+  const f = (options) => new Intl.DateTimeFormat('en-US', options);
+  dateFormats = { short: f({ month: 'short', day: 'numeric' }), long: f({ weekday: 'short', month: 'short', day: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit' }) };
+}
+makeDateFormats();
+// format() throws on an invalid date where toLocaleDateString returns "Invalid Date".
+const formatDate = (format, d) => (Number.isNaN(d.getTime()) ? 'Invalid Date' : format.format(d));
+const fmtShort = (d) => formatDate(dateFormats.short, d);
+const fmtLong = (d) => formatDate(dateFormats.long, d);
+const fmtTime = (iso) => formatDate(dateFormats.time, new Date(iso));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -60,6 +70,7 @@ async function markSeen() {
 // ---------- load ----------
 
 async function load() {
+  makeDateFormats();
   const s = await chrome.storage.local.get(['snapshot', 'state', 'log', 'settings', 'syllabus', 'overrides', 'dismissed', 'choices', 'unseen', 'palette', 'contrast', 'counts', 'motion']);
   if (!s.settings?.setupDone) { location.replace('setup.html'); return; }
   const granted = await chrome.permissions.contains({ origins: [ORIGIN] });
@@ -225,7 +236,7 @@ function toast(text, undoId) {
 // ---------- activity: Canvas changes, announcement updates, your choices ----------
 
 let feedFilter = 'all';
-const fmtClock = (t) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const fmtClock = fmtTime;
 const dayLabel = (t) => {
   const k = dayKey(new Date(t));
   const today = dayKey(new Date());
