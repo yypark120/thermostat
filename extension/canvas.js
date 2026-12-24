@@ -96,6 +96,19 @@ export function buildItems(course, assignments, groups) {
     });
 }
 
+// One course's assignments and groups in a single request. The nested lists come back whole
+// (only the groups are paginated). Sorted by group position, then assignment position, which is
+// the order the assignments endpoint returned, so items with the same due time keep their order.
+async function getCourseWork(fetchFn, base, courseId) {
+  const url = `${base}/api/v1/courses/${courseId}/assignment_groups?include[]=assignments&include[]=submission&per_page=100`;
+  const groups = await getAll(fetchFn, url);
+  const assignments = groups
+    .flatMap((g) => (g.assignments || []).map((a) => ({ a, group: g.position })))
+    .sort((x, y) => x.group - y.group || x.a.position - y.a.position || x.a.id - y.a.id)
+    .map((x) => x.a);
+  return { assignments, groups };
+}
+
 // Fetch every active course's assignments. A course that fails (other than by auth) is
 // reported in failedCourseIds so the caller can keep its old items instead of deleting them.
 // Canvas keeps finished terms "active" for students, so drop courses whose term ended
@@ -118,7 +131,7 @@ export async function checkSession(fetchFn, base = BASE) {
 
 // courseIds (optional Set of ids) limits the fetch to courses the student picked in setup.
 export async function fetchSnapshot(fetchFn, { base = BASE, now = Date.now(), courseIds = null, sleep } = {}) {
-  // Two requests per course, all at once, is more than Canvas allows from about six courses up.
+  // Every course at once can be more than Canvas allows.
   fetchFn = politeFetch(fetchFn, { sleep });
   const courses = (
     await getAll(fetchFn, `${base}/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=term&per_page=100`)
@@ -130,10 +143,7 @@ export async function fetchSnapshot(fetchFn, { base = BASE, now = Date.now(), co
   await Promise.all(
     courses.map(async (c) => {
       try {
-        const [assignments, groups] = await Promise.all([
-          getAll(fetchFn, `${base}/api/v1/courses/${c.id}/assignments?include[]=submission&per_page=100`),
-          getAll(fetchFn, `${base}/api/v1/courses/${c.id}/assignment_groups?per_page=100`),
-        ]);
+        const { assignments, groups } = await getCourseWork(fetchFn, base, c.id);
         items.push(...buildItems(c, assignments, groups));
         okCourseIds.push(c.id);
       } catch (e) {

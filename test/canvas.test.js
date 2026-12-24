@@ -96,12 +96,12 @@ test('a failing planner call keeps assignments and reports plannerOk false; auth
 });
 
 test('a failing course is reported, not fatal; an auth failure is fatal', async () => {
-  const failing = fakeFetch({ '/api/v1/courses/2/assignments': () => reply({}, { status: 500 }) });
+  const failing = fakeFetch({ '/api/v1/courses/2/assignment_groups': () => reply({}, { status: 500 }) });
   const snap = await fetchSnapshot(failing);
   assert.deepEqual(snap.failedCourseIds, [2]);
   assert.deepEqual(snap.okCourseIds.sort(), [1, 5]);
 
-  const expired = fakeFetch({ '/api/v1/courses/1/assignments': () => reply('', { status: 401 }) });
+  const expired = fakeFetch({ '/api/v1/courses/1/assignment_groups': () => reply('', { status: 401 }) });
   await assert.rejects(fetchSnapshot(expired), AuthError);
 });
 
@@ -111,7 +111,7 @@ test('fetchSnapshot waits out rate limiting instead of dropping the course', asy
   const canvas = fakeFetch();
   const refused = new Set();
   const throttled = async (url) => {
-    if (url.includes('/assignments?') && !refused.has(url)) {
+    if (url.includes('/assignment_groups?') && !refused.has(url)) {
       refused.add(url);
       return reply('403 Forbidden (Rate Limit Exceeded)\n', { status: 403, type: 'text/plain' });
     }
@@ -119,4 +119,28 @@ test('fetchSnapshot waits out rate limiting instead of dropping the course', asy
   };
   assert.deepEqual(await fetchSnapshot(throttled, { now, sleep: async () => {} }), clean);
   assert.ok(refused.size > 0);
+});
+
+test('each course costs one request', async () => {
+  const canvas = fakeFetch();
+  const paths = [];
+  await fetchSnapshot((url) => {
+    paths.push(new URL(url).pathname);
+    return canvas(url);
+  }, { now: Date.parse('2026-10-10T00:00:00Z') });
+  assert.deepEqual(paths.filter((p) => p.startsWith('/api/v1/courses/')).sort(), [1, 2, 5].map((id) => `/api/v1/courses/${id}/assignment_groups`));
+});
+
+test('nested assignments are ordered by group position, then position', async () => {
+  const item = (id, position) => ({ id, position, name: `Item ${id}`, due_at: '2026-10-12T03:59:00Z' });
+  const nested = [
+    { id: 12, position: 2, assignments: [item(4, 1)] },
+    { id: 11, position: 1, assignments: [item(3, 3), item(2, 1), item(1, 3)] },
+    { id: 13, position: 1, assignments: [item(5, 2)] }, // Canvas allows two groups at one position
+  ];
+  const snap = await fetchSnapshot(fakeFetch({ '/api/v1/courses/1/assignment_groups': () => reply(nested) }), {
+    now: Date.parse('2026-10-10T00:00:00Z'),
+    courseIds: new Set([1]),
+  });
+  assert.deepEqual(snap.items.filter((i) => !i.source).map((i) => i.id), ['1:2', '1:5', '1:1', '1:3', '1:4']);
 });
