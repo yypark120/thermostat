@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discoverSources, syncCourse, parseManual, addManual, isAccepted, mergeSyllabus } from '../extension/syllabus.js';
 import { reply } from './fixtures.js';
-import { MAX_REQUESTS } from '../extension/limit.js';
+import { MAX_REQUESTS, createGate, politeFetch, width } from '../extension/limit.js';
 
 const course = { id: 7, name: 'SI 100', termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z' };
 const NOW = Date.parse('2026-10-01T12:00:00Z');
@@ -234,4 +234,50 @@ test('a file that cannot be downloaded the first time is marked incomplete; a br
   assert.equal((await syncCourse(cut, course, {}, parsers, { now: NOW })).incomplete, true);
   const broken = { docx: async () => { throw new Error('bad zip'); }, pdf: parsers.pdf };
   assert.equal((await syncCourse(canvas, course, {}, broken, { now: NOW })).incomplete, undefined);
+});
+
+// A Canvas answer with `left` units remaining; records how many requests are in flight together.
+function meter(left) {
+  const seen = { active: 0, peaks: [] };
+  const fetchFn = async () => {
+    seen.peaks.push(++seen.active);
+    await later(2);
+    seen.active--;
+    const res = reply('[]');
+    const get = res.headers.get;
+    res.headers = { get: (h) => (h.toLowerCase() === 'x-rate-limit-remaining' ? left() : get(h)) };
+    return res;
+  };
+  return { seen, fetchFn };
+}
+const api = 'https://umich.instructure.com/api/v1/x';
+
+test('the number of requests in flight follows what Canvas says is left', async () => {
+  assert.deepEqual([600, 450, 200, 150, 0].map((left) => width(left, 0)), [6, 5, 2, 1, 1]);
+  assert.equal(width(NaN, 0), MAX_REQUESTS); // no header
+  for (const [left, expected] of [['599.5', MAX_REQUESTS], ['40', 1], [null, MAX_REQUESTS]]) {
+    const { seen, fetchFn } = meter(() => left);
+    const get = politeFetch(fetchFn, { gate: createGate() });
+    await Promise.all(Array.from({ length: 20 }, () => get(api)));
+    assert.equal(seen.peaks[0], 1); // nothing is known yet, so the first goes alone
+    assert.equal(Math.max(...seen.peaks), expected, `left=${left}`);
+  }
+});
+
+test('after a refusal requests go one at a time for a minute', async () => {
+  const { seen, fetchFn } = meter(() => '599');
+  let t = 0;
+  let refuse = false;
+  const gate = createGate();
+  const get = politeFetch(async (url) => {
+    if (refuse) { refuse = false; return reply('', { status: 429 }); }
+    return fetchFn(url);
+  }, { gate, sleep: noWait, now: () => t });
+  const burst = async () => { seen.peaks.length = 0; await Promise.all(Array.from({ length: 12 }, () => get(api))); return Math.max(...seen.peaks); };
+  assert.equal(await burst(), MAX_REQUESTS);
+  refuse = true;
+  await get(api);
+  assert.equal(await burst(), 1);
+  t = 61000;
+  assert.equal(await burst(), MAX_REQUESTS);
 });
