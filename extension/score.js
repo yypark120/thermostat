@@ -91,10 +91,12 @@ export function crunchWeeks(weekly, top = 5) {
   return [...weekly].sort((a, b) => b.load - a.load).slice(0, top);
 }
 
-// Where a week ranks among all weeks by load (1 = heaviest).
-export function weekRank(items, week, kinds = DEFAULT_KINDS) {
-  const weekly = weeklyLoad(dailyLoad(items, kinds)).filter((w) => w.load > 0);
-  const sorted = [...weekly].sort((a, b) => b.load - a.load);
-  const idx = sorted.findIndex((w) => w.week === week);
-  return { rank: idx < 0 ? null : idx + 1, of: sorted.length };
+// Where a week ranks among all weeks by load (1 = heaviest). The weeks are totalled once, so the
+// returned function is cheap to call for many weeks of the same items.
+export function weekRanker(items, kinds = DEFAULT_KINDS) {
+  const sorted = weeklyLoad(dailyLoad(items, kinds)).filter((w) => w.load > 0).sort((a, b) => b.load - a.load);
+  const ranks = new Map(sorted.map((w, i) => [w.week, i + 1]));
+  return (week) => ({ rank: ranks.get(week) ?? null, of: sorted.length });
 }
+
+export const weekRank = (items, week, kinds = DEFAULT_KINDS) => weekRanker(items, kinds)(week);
