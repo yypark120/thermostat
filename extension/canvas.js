@@ -37,7 +37,7 @@ async function getPage(fetchFn, url) {
   const ct = res.headers.get('content-type') || '';
   const landedOutsideApi = res.redirected && !new URL(res.url).pathname.startsWith('/api/');
   if (res.status === 401 || landedOutsideApi || (res.ok && !ct.includes('json'))) throw new AuthError();
-  if (!res.ok) throw new Error(`Canvas returned HTTP ${res.status} for ${new URL(url).pathname}`);
+  if (!res.ok) throw Object.assign(new Error(`Canvas returned HTTP ${res.status} for ${new URL(url).pathname}`), { status: res.status });
   const text = (await res.text()).replace(/^while\(1\);/, '');
   return { data: JSON.parse(text), next: nextLink(res.headers.get('link')) };
 }

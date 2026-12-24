@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discoverSources, syncCourse, parseManual, addManual, isAccepted, mergeSyllabus } from '../extension/syllabus.js';
 import { reply } from './fixtures.js';
+import { MAX_REQUESTS } from '../extension/limit.js';
 
 const course = { id: 7, name: 'SI 100', termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z' };
 const NOW = Date.parse('2026-10-01T12:00:00Z');
@@ -150,4 +151,87 @@ test('a candidate that disagrees with Canvas is not added by default', () => {
   const canvas = [{ title: 'Midterm Exam', dueAt: new Date(2026, 9, 20, 14).toISOString() }];
   assert.equal(isAccepted(c, {}, canvas), false);
   assert.equal(isAccepted(c, { m: true }, canvas), true);
+});
+
+const later = (ms) => new Promise((r) => setTimeout(r, ms));
+const offline = async () => { throw new TypeError('Failed to fetch'); };
+const noWait = async () => {};
+
+test('requests run a few at a time and the order of results does not depend on which answers first', async () => {
+  const canvas = fakeCanvas();
+  let active = 0;
+  let peak = 0;
+  let n = 0;
+  const jittery = async (url) => {
+    peak = Math.max(peak, ++active);
+    await later((n++ * 7) % 11);
+    active--;
+    return canvas(url);
+  };
+  const quick = await syncCourse(canvas, course, {}, parsers, { now: NOW });
+  const slow = await Promise.all([1, 2, 3].map(() => syncCourse(jittery, course, {}, parsers, { now: NOW })));
+  for (const s of slow) assert.deepEqual(s, quick);
+  assert.equal(peak, MAX_REQUESTS);
+});
+
+test('a file is downloaded with the link discovery already had', async () => {
+  const calls = [];
+  await syncCourse(fakeCanvas({ calls }), course, {}, parsers, { now: NOW });
+  assert.equal(calls.filter((c) => c === '/api/v1/courses/7/files/60').length, 0);
+  assert.equal(calls.filter((c) => c === '/api/v1/courses/7/files/55').length, 1); // linked from the front page
+});
+
+test('rate limiting is waited out; an ordinary 403 is not retried', async () => {
+  const canvas = fakeCanvas();
+  const tries = new Map();
+  const waits = [];
+  const throttled = async (url) => {
+    const n = (tries.get(url) || 0) + 1;
+    tries.set(url, n);
+    if (url.endsWith('/front_page') && n < 3) return reply('403 Forbidden (Rate Limit Exceeded)\n', { status: 403, type: 'text/plain' });
+    if (url.includes('/announcements') && n < 2) return reply('', { status: 429 });
+    if (url.includes('search_term=schedule')) return reply('{"status":"unauthorized"}', { status: 403 });
+    return canvas(url);
+  };
+  const state = await syncCourse(throttled, course, {}, parsers, { now: NOW, sleep: async (ms) => waits.push(ms) });
+  assert.deepEqual(state, await syncCourse(canvas, course, {}, parsers, { now: NOW }));
+  assert.deepEqual(waits.sort(), [1000, 1000, 2000]);
+  assert.equal([...tries].find(([url]) => url.includes('search_term=schedule'))[1], 1);
+});
+
+test('rate limiting that never lets up marks the course incomplete and keeps what was known', async () => {
+  const good = await syncCourse(fakeCanvas(), course, {}, parsers, { now: NOW });
+  const full = async () => reply('403 Forbidden (Rate Limit Exceeded)\n', { status: 403, type: 'text/plain' });
+  const state = await syncCourse(full, course, good, parsers, { now: NOW, sleep: noWait });
+  assert.equal(state.incomplete, true);
+  assert.deepEqual(state.sources, good.sources);
+  assert.deepEqual(state.candidates, good.candidates);
+});
+
+test('a rescan that loses the connection at any point keeps every source and date, and is retried', async () => {
+  const good = await syncCourse(fakeCanvas(), course, {}, parsers, { now: NOW });
+  const older = { ...good, sources: good.sources.map((s) => (s.status === 'ok' ? { ...s, pv: 0 } : s)) }; // forces files to be read again
+  const keys = (s) => s.sources.map((x) => x.key).sort();
+  const ids = (s) => s.candidates.map((x) => x.id).sort();
+  for (const prev of [good, older]) {
+    for (let k = 0; k <= 12; k++) {
+      const canvas = fakeCanvas();
+      let n = 0;
+      const state = await syncCourse((url) => (n++ < k ? canvas(url) : offline()), course, prev, parsers, { now: NOW });
+      assert.deepEqual(keys(state), keys(good), `drop after ${k}`);
+      assert.deepEqual(ids(state), ids(good), `drop after ${k}`);
+    }
+  }
+  const failed = await syncCourse(offline, course, {}, parsers, { now: NOW });
+  assert.equal(failed.incomplete, true);
+  const healed = await syncCourse(fakeCanvas(), course, failed, parsers, { now: NOW });
+  assert.deepEqual(healed, good);
+});
+
+test('a file that cannot be downloaded the first time is marked incomplete; a broken one is not', async () => {
+  const canvas = fakeCanvas();
+  const cut = (url) => (url.includes('/dl/') ? offline() : canvas(url));
+  assert.equal((await syncCourse(cut, course, {}, parsers, { now: NOW })).incomplete, true);
+  const broken = { docx: async () => { throw new Error('bad zip'); }, pdf: parsers.pdf };
+  assert.equal((await syncCourse(canvas, course, {}, broken, { now: NOW })).incomplete, undefined);
 });

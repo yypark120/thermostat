@@ -77,6 +77,7 @@ async function load() {
 // Syllabi are read again here when the parser improves or a day has passed (the background
 // worker cannot load pdf.js). Sources whose files have not changed keep their earlier results.
 let rescanning = false;
+const retried = new Set(); // unfinished courses get one more try each time the dashboard is opened
 async function rescanStale() {
   const { snapshot, granted } = data;
   if (rescanning || !granted || !snapshot) return;
@@ -84,6 +85,7 @@ async function rescanStale() {
   const dayAgo = Date.now() - 24 * 3600e3;
   const stale = snapshot.courses.filter((c) => {
     const st = data.s.syllabus?.[c.id];
+    if (st?.incomplete && !retried.has(c.id)) return true;
     if (!st?.sources?.length) return false;
     return (st.parsedAt || 0) < dayAgo || st.sources.some((x) => x.kind !== 'manual' && x.status === 'ok' && x.pv !== PARSER_VERSION);
   });
@@ -92,6 +94,7 @@ async function rescanStale() {
   $('status').textContent = `Checking ${stale.length === 1 ? 'a syllabus' : `${stale.length} syllabi`} for changes…`;
   try {
     for (const c of stale) {
+      retried.add(c.id);
       const { syllabus = {} } = await chrome.storage.local.get('syllabus');
       syllabus[c.id] = await syncCourse(fetch, c, syllabus[c.id] || {}, parsers);
       await chrome.storage.local.set({ syllabus });
