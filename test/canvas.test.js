@@ -104,3 +104,19 @@ test('a failing course is reported, not fatal; an auth failure is fatal', async 
   const expired = fakeFetch({ '/api/v1/courses/1/assignments': () => reply('', { status: 401 }) });
   await assert.rejects(fetchSnapshot(expired), AuthError);
 });
+
+test('fetchSnapshot waits out rate limiting instead of dropping the course', async () => {
+  const now = Date.parse('2026-10-10T00:00:00Z');
+  const clean = await fetchSnapshot(fakeFetch(), { now });
+  const canvas = fakeFetch();
+  const refused = new Set();
+  const throttled = async (url) => {
+    if (url.includes('/assignments?') && !refused.has(url)) {
+      refused.add(url);
+      return reply('403 Forbidden (Rate Limit Exceeded)\n', { status: 403, type: 'text/plain' });
+    }
+    return canvas(url);
+  };
+  assert.deepEqual(await fetchSnapshot(throttled, { now, sleep: async () => {} }), clean);
+  assert.ok(refused.size > 0);
+});
