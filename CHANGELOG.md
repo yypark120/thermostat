@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.4 (2026-12-24)
+
+- The dashboard loads faster, especially on accounts with many assignments. In a test with 3,000 made-up items and a slowed processor, the first render fell from 6.6 s to 1.7 s.
+- A refresh that finds many new or moved assignments finishes sooner.
+- Each sync asks Canvas once per course for assignments instead of twice.
+- The pulsing warning lamp no longer keeps the processor working on an idle dashboard. Its glow stays a little wider when the pulse dims.
+
 ## 2.0.3 (2026-12-24)
 
 - The syllabus scan reads several Canvas pages and files at once. In tests against a simulated Canvas, setup scanned about six times faster.
