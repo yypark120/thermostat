@@ -23,7 +23,7 @@ jobs:
           v=$(node -p "require('./extension/manifest.json').version")
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match manifest version $v"; exit 1; }
       - name: Package
-        run: echo "ZIP=$(scripts/package.sh)" >> "$GITHUB_ENV"
+        run: echo "ZIP=$(scripts/package.sh | sed -n 1p)" >> "$GITHUB_ENV"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

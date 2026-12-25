@@ -6,13 +6,16 @@ import { dailySeries, heatIndex, heatWord, heatPhrase, daysOverSetpoint } from '
 import { mergeSyllabus } from './syllabus.js';
 import { computeConflicts } from './conflicts.js';
 
+// Shown until the first successful refresh: with no data, "clear" would be a guess.
+const NO_DATA = { 'needs-login': 'Sign in to Canvas.', 'needs-permission': 'Canvas access needed.', error: 'Could not read Canvas.' };
+
 // "PSYCH 240 001 FA 2026" -> "PSYCH 240". Falls back to the full name.
 export const shortCourse = (name = '') => name.match(/^[A-Z]{2,}[A-Z&]*\s?\d{3}[A-Z]?/)?.[0] || name;
 
 export function buildMini(store, now = new Date()) {
   const { snapshot, settings = {}, syllabus = {}, overrides = {}, dismissed = [], unseen = 0, state = {} } = store;
   const base = { status: state.status || (snapshot ? 'ok' : 'empty'), error: state.error || '', fetchedAt: snapshot?.fetchedAt || 0, computedAt: now.getTime(), unseen };
-  if (!snapshot) return { ...base, index: 0, word: heatWord(0), phrase: heatPhrase(0, dayKey(now)), spark: [], next: [], over: [], conflicts: 0 };
+  if (!snapshot) return { ...base, index: 0, word: 'No data', phrase: NO_DATA[base.status] || 'Nothing loaded yet.', spark: [], next: [], over: [], conflicts: 0 };
 
   const today = dayKey(now);
   const items = mergeSyllabus(snapshot.items, syllabus, snapshot.courses, overrides, { readings: settings.readings !== false });
