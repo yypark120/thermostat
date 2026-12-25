@@ -21,7 +21,6 @@ export const motionReduced = () => document.documentElement.dataset.motion === '
 
 export function bindThemeControl() {
   const group = document.getElementById('theme');
-  if (!group) return;
   const mark = (t) => group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
   chrome.storage.local.get({ theme: 'auto' }).then(({ theme }) => mark(theme));
   group.addEventListener('click', async (e) => {

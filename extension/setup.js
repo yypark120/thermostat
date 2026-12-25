@@ -1,5 +1,5 @@
 import { ORIGIN, BASE, fetchSnapshot, checkSession } from './canvas.js';
-import { syncCourse, parseManual, addManual, isAccepted } from './syllabus.js';
+import { syncCourse, parseManual, addManual, isAccepted, mergeRescan } from './syllabus.js';
 import { matchesCanvas, findConflict } from './dates.js';
 import { computeConflicts } from './conflicts.js';
 import { parsers } from './parsers.js';
@@ -16,6 +16,8 @@ const S = {
   step: 0,
   settings: {},
   syllabus: {},
+  overrides: {},
+  dismissed: [],
   snap: null,
   selected: new Set(),
   perm: null,
@@ -37,9 +39,11 @@ const count = (courseId) => (S.snap ? S.snap.items.filter((i) => i.courseId === 
 const canvasItems = (courseId) => (S.snap ? S.snap.items.filter((i) => i.courseId === courseId) : []);
 
 async function init() {
-  const stored = await chrome.storage.local.get(['settings', 'syllabus']);
+  const stored = await chrome.storage.local.get(['settings', 'syllabus', 'overrides', 'dismissed']);
   S.settings = stored.settings || {};
   S.syllabus = stored.syllabus || {};
+  S.overrides = stored.overrides || {};
+  S.dismissed = stored.dismissed || [];
   if (S.settings.selectedCourseIds) S.selected = new Set(S.settings.selectedCourseIds);
   const want = new URLSearchParams(location.search).get('step');
   S.step = want === 'courses' ? 1 : want === 'syllabi' ? 2 : 0;
@@ -164,20 +168,25 @@ function stepCourses() {
 // ---------- 3: syllabi ----------
 
 async function scanSyllabi() {
-  // S.step: "Do this later" or Back may have been pressed while the courses were still loading.
-  if (S.scanning || S.scanned || !S.snap || S.step !== 2) return;
+  // "Do this later" or Back may have been pressed while the courses were still loading.
+  if (S.step !== 2) return;
+  S.cancelScan = false; // coming back to this step resumes a scan that was set aside
+  if (S.scanning || S.scanned || !S.snap) return;
   S.scanning = true;
-  S.cancelScan = false;
   render();
-  // A few courses at a time; requests are limited separately, in limit.js.
-  const queue = S.snap.courses.filter((c) => S.selected.has(c.id));
+  // A few courses at a time; requests are limited separately, in limit.js. Each is picked afresh,
+  // so a course added while the scan runs is read too.
+  const done = new Set();
   const scanNext = async () => {
-    const c = queue.shift();
-    if (!c || S.cancelScan) return;
+    const c = !S.cancelScan && S.snap.courses.find((x) => S.selected.has(x.id) && !done.has(x.id));
+    if (!c) return;
+    done.add(c.id);
     S.scanLabel[c.id] = 'Looking through the course…';
     render();
     try {
-      S.syllabus[c.id] = await syncCourse(fetch, c, S.syllabus[c.id] || {}, parsers, { onProgress: (label) => { S.scanLabel[c.id] = `Reading ${label}…`; render(); } });
+      const before = S.syllabus[c.id] || {};
+      const scanned = await syncCourse(fetch, c, before, parsers, { onProgress: (label) => { S.scanLabel[c.id] = `Reading ${label}…`; render(); } });
+      S.syllabus[c.id] = mergeRescan(before, scanned, S.syllabus[c.id]);
     } catch (e) {
       const old = S.syllabus[c.id] || {};
       S.syllabus[c.id] = { ...old, sources: old.sources || [], candidates: old.candidates || [], error: e.message, incomplete: true };
@@ -189,7 +198,7 @@ async function scanSyllabi() {
   };
   await Promise.all([scanNext(), scanNext(), scanNext(), scanNext()]);
   S.scanning = false;
-  S.scanned = true;
+  S.scanned = !S.cancelScan;
   render();
 }
 
@@ -202,6 +211,11 @@ function stepSyllabi() {
     nextLabel: S.scanning ? 'Scanning…' : 'Continue',
   };
   const out = [el('p', { textContent: 'Some exams and deadlines never reach Canvas. Thermostat looks in each course for a syllabus and due-date lists: the syllabus tab, home page, linked pages, and PDF and Word files. You choose what gets added.' })];
+  if (!S.snap && S.error) {
+    out.push(group(note(el('span', { className: 'warn-text', textContent: S.error }))));
+    navSpec = { back: 1, next: () => goTo(2), nextLabel: 'Try again' };
+    return out;
+  }
   if (!S.snap) { out.push(group(note(el('span', { className: 'spin' }), 'Loading your courses…'))); return out; }
   for (const c of S.snap.courses.filter((c) => S.selected.has(c.id))) out.push(courseGroup(c));
   return out;
@@ -239,7 +253,7 @@ function courseGroup(c) {
     d.addEventListener('toggle', () => { S.reviewOpen[c.id] = d.open; });
     for (const x of [...cands].sort((a, b) => (a.dueAt < b.dueAt ? -1 : 1))) {
       const clash = findConflict(x, items);
-      const box = el('input', { type: 'checkbox', checked: isAccepted(x, st.decisions, items), onchange: () => { st.decisions = { ...(st.decisions || {}), [x.id]: box.checked }; save(); render(); } });
+      const box = el('input', { type: 'checkbox', checked: isAccepted(x, st.decisions, items), onchange: () => { st.decisions = { ...(st.decisions || {}), [x.id]: box.checked && matchesCanvas(x, items) ? 'force' : box.checked }; save(); render(); } });
       const flags = [matchesCanvas(x, items) ? 'already in Canvas' : null, clash ? `Canvas says ${fmtDay(clash.item.dueAt)}` : null, x.confidence === 'low' ? 'unsure' : null].filter(Boolean);
       d.append(el('label', { className: 'cand' }, box,
         el('div', { className: 't' }, x.title, ...flags.map((f) => el('span', { className: 'tag', textContent: f }))),
@@ -278,7 +292,7 @@ function stepFinish() {
   const chosen = S.snap ? S.snap.courses.filter((c) => S.selected.has(c.id)) : [];
   const canvasCount = chosen.reduce((n, c) => n + count(c.id), 0);
   const sylCount = chosen.reduce((n, c) => { const st = S.syllabus[c.id]; return n + (st ? st.candidates.filter((x) => isAccepted(x, st.decisions, canvasItems(c.id))).length : 0); }, 0);
-  const conflictCount = S.snap ? computeConflicts({ items: S.snap.items, syllabus: S.syllabus, courses: S.snap.courses }).filter((c) => !c.resolved).length : 0;
+  const conflictCount = S.snap ? computeConflicts({ items: S.snap.items, syllabus: S.syllabus, courses: S.snap.courses, overrides: S.overrides, dismissed: S.dismissed }).filter((c) => !c.resolved).length : 0;
   const s = S.settings;
 
   const kv = (k, v, cls = '') => el('div', { className: 'src' }, el('span', { textContent: k }), el('span', { className: cls, textContent: v }));

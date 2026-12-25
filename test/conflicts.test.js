@@ -12,6 +12,8 @@ const canvas = [
 const cand = (over) => ({ id: 'x', title: 'Midterm exam', dueAt: at(10, 15), confidence: 'high', sourceKey: '7:file:1', sourceLabel: 'syllabus.pdf', ...over });
 const run = (st, extra = {}) => computeConflicts({ items: canvas, syllabus: { 7: st }, courses, ...extra });
 
+const o = { termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z', now: Date.parse('2026-10-10T12:00:00Z'), postedAt: '2026-10-12T15:00:00Z' };
+
 test('findConflict: one similar item on another day is a conflict; agreement or a series is not', () => {
   assert.equal(findConflict(cand(), canvas).item.id, '7:1');
   assert.equal(findConflict(cand({ dueAt: at(10, 20) }), canvas), null);
@@ -89,9 +91,9 @@ test('titles without an assessment word (a speaker, a topic) never raise a confl
 });
 
 test('an announcement title that mentions "deadline" does not turn its sentences into deliverables', () => {
-  const o = { termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z', now: Date.parse('2026-10-10T12:00:00Z'), postedAt: '2026-10-12T15:00:00Z', sourceLabel: 'Announcement: Extension on the final deadline' };
-  assert.deepEqual(extractChanges('Extension on the final deadline\nBecause of this, the individual part is now due Nov 15.', o).filter((c) => !/due|part/i.test(c.title)), []);
-  for (const c of extractChanges('Because of this, the individual part moved to Nov 15.', o)) assert.equal(c.confidence, 'low');
+  const labelled = { ...o, sourceLabel: 'Announcement: Extension on the final deadline' };
+  assert.deepEqual(extractChanges('Extension on the final deadline\nBecause of this, the individual part is now due Nov 15.', labelled).filter((c) => !/due|part/i.test(c.title)), []);
+  for (const c of extractChanges('Because of this, the individual part moved to Nov 15.', labelled)) assert.equal(c.confidence, 'low');
 });
 
 test('dismissed conflicts and conflicts resolved by an override disappear', () => {
@@ -103,7 +105,6 @@ test('dismissed conflicts and conflicts resolved by an override disappear', () =
 });
 
 test('extractChanges reads "moved from X to Y", weekday deadlines and ignores plain dates', () => {
-  const o = { termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z', now: Date.parse('2026-10-10T12:00:00Z'), postedAt: '2026-10-12T15:00:00Z' };
   const day = (c) => new Date(c.dueAt).toString().slice(0, 15);
   const [m] = extractChanges('The midterm has been moved from Oct 20 to Oct 22.', o);
   assert.deepEqual([m.title, day(m)], ['The midterm', 'Thu Oct 22 2026']);
@@ -111,4 +112,18 @@ test('extractChanges reads "moved from X to Y", weekday deadlines and ignores pl
   assert.deepEqual([h.title, day(h)], ['Homework 3', 'Fri Oct 16 2026']);
   assert.deepEqual(extractChanges('Reminder: project report due Nov 4', o), []);
   assert.deepEqual(extractChanges('Office hours moved to Tuesday', o), []);
+});
+
+test('a date the student already chose is not labelled as Canvas', () => {
+  const canvasDueAt = new Date(2026, 9, 20, 14).toISOString();
+  const chosen = new Date(2026, 9, 22, 14).toISOString();
+  const [c] = computeConflicts({
+    items: [{ id: '1:9', courseId: 1, title: 'Midterm Exam', dueAt: canvasDueAt }],
+    courses: [{ id: 1, name: 'SI 100' }],
+    overrides: { '1:9': { dueAt: chosen, canvasDueAt, reason: 'syllabus' } },
+    syllabus: { 1: { announcements: [{ postedAt: '2026-10-10T12:00:00Z', changes: [{ title: 'Midterm exam', dueAt: new Date(2026, 9, 25, 14).toISOString(), confidence: 'high' }] }] } },
+  });
+  assert.equal(c.right.label, 'Your choice');
+  assert.equal(c.right.dueAt, chosen);
+  assert.equal(c.apply.canvasDueAt, canvasDueAt);
 });

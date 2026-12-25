@@ -6,7 +6,7 @@ import { limiter, politeFetch } from './limit.js';
 import { extractCandidates, extractChanges, matchesCanvas, findConflict, PARSER_VERSION } from './dates.js';
 import { applyOverrides } from './conflicts.js';
 import { extractReadings, extractWorkload, pickWorkload } from './workload.js';
-import { extractBreakdown, applyBreakdown, weightSource, fit } from './grading.js';
+import { extractBreakdown, applyBreakdown, fit } from './grading.js';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_PAGES = 12;
@@ -178,6 +178,28 @@ export async function syncCourse(fetchFn, course, prev = {}, parsers, { base = B
   return { sources, candidates: dedupe(candidates), announcements, decisions: prev.decisions || {}, workload: pickWorkload(sources.map((x) => x.workload)), breakdown: pickBreakdown(sources), parsedAt: now, ...(incomplete && { incomplete }) };
 }
 
+// A rescan takes a while. This lays its result over whatever was saved in the meantime: uploads,
+// include/exclude choices and newer announcements stay as they are now.
+export function mergeRescan(before = {}, scanned, latest = {}) {
+  const auto = scanned.sources.filter((s) => s.kind !== 'manual');
+  const manual = (latest.sources || []).filter((s) => s.kind === 'manual');
+  const from = (list, sources) => {
+    const keys = new Set(sources.map((s) => s.key));
+    return (list || []).filter((c) => keys.has(c.sourceKey));
+  };
+  const sources = [...auto, ...manual];
+  const newer = latest.announcements && JSON.stringify(latest.announcements) !== JSON.stringify(before.announcements);
+  return {
+    ...scanned,
+    sources,
+    candidates: dedupe([...from(scanned.candidates, auto), ...from(latest.candidates, manual)]),
+    announcements: newer ? latest.announcements : scanned.announcements,
+    decisions: latest.decisions || scanned.decisions,
+    workload: pickWorkload(sources.map((x) => x.workload)),
+    breakdown: pickBreakdown(sources),
+  };
+}
+
 // The fullest grade breakdown among a course's sources.
 function pickBreakdown(sources) {
   return sources.map((x) => x.breakdown).filter(Boolean).sort((a, b) => b.rows.length - a.rows.length)[0] || null;
@@ -201,7 +223,8 @@ export async function parseManual(file, courseId, parsers, opts = {}) {
 export function addManual(prev = {}, { source, candidates }) {
   const sources = (prev.sources || []).filter((s) => s.key !== source.key).concat(source);
   const rest = (prev.candidates || []).filter((c) => c.sourceKey !== source.key);
-  return { ...prev, sources, candidates: dedupe([...rest, ...candidates]), workload: pickWorkload(sources.map((x) => x.workload)), breakdown: pickBreakdown(sources) };
+  const { error, ...kept } = prev; // a good upload clears an earlier failure
+  return { ...kept, sources, candidates: dedupe([...rest, ...candidates]), workload: pickWorkload(sources.map((x) => x.workload)), breakdown: pickBreakdown(sources) };
 }
 
 // Whether a candidate counts: the student's choice if they made one, else high-confidence
@@ -218,8 +241,6 @@ function breakdownPct(title, rows = []) {
   const hit = rows.find((r) => fit(r.label, title) === 1);
   return hit ? hit.pct : 0;
 }
-
-export { weightSource };
 
 // opts.readings: false leaves syllabus readings out.
 export function mergeSyllabus(canvasItems, syllabus = {}, courses = [], overrides = {}, opts = {}) {
@@ -241,7 +262,9 @@ export function mergeSyllabus(canvasItems, syllabus = {}, courses = [], override
     const mine = items.filter((i) => String(i.courseId) === courseId);
     for (const c of state.candidates || []) {
       if (c.kind === 'reading' && opts.readings === false) continue;
-      if (!isAccepted(c, state.decisions, mine) || (c.kind !== 'reading' && matchesCanvas(c, mine))) continue;
+      // 'force' is a tick made while the date was flagged "already in Canvas": add it anyway.
+      const repeat = c.kind !== 'reading' && state.decisions?.[c.id] !== 'force' && matchesCanvas(c, mine);
+      if (!isAccepted(c, state.decisions, mine) || repeat) continue;
       extra.push({ id: `${courseId}:s-${c.id}`, source: 'syllabus', courseId: Number(courseId), course: names.get(courseId), title: c.title, dueAt: c.dueAt, points: 0, weightPct: c.weightPct || breakdownPct(c.title, state.breakdown?.rows), kind: c.kind, url: '', submitted: c.kind === 'reading' && new Date(c.dueAt).getTime() < now });
     }
   }

@@ -85,16 +85,17 @@
 
     host.style.setProperty(pos.side === 'left' ? 'left' : 'right', `${MARGIN}px`);
     host.style.removeProperty(pos.side === 'left' ? 'right' : 'left');
-    host.style.bottom = '';
     host.dataset.side = pos.side;
     host.dataset.v = pos.v;
 
     const lvl = LEVEL(mini.index);
     host.dataset.level = String(lvl);
     const flag = mini.conflicts > 0 || mini.status === 'needs-login' || mini.status === 'error' || mini.status === 'needs-permission';
-    pill.innerHTML = `${dial(mini.index, 30)}<span class="num">${mini.index}°</span><span class="word">${esc(mini.phrase || mini.word)}</span>${flag ? '<span class="flag" aria-hidden="true"></span>' : ''}`;
+    const empty = !mini.fetchedAt; // no successful refresh yet, so there is no temperature to show
+    const temp = empty ? '–' : `${mini.index}°`;
+    pill.innerHTML = `${dial(mini.index, 30)}<span class="num">${temp}</span><span class="word">${esc(mini.phrase || mini.word)}</span>${flag ? '<span class="flag" aria-hidden="true"></span>' : ''}`;
     host.style.top = `${pillTop(pos.v, pill.offsetHeight || 46)}px`;
-    pill.setAttribute('aria-label', `Heat index ${mini.index} degrees, ${mini.word}${mini.conflicts ? `, ${plural(mini.conflicts, 'date')} to check` : ''}. ${open ? 'Close' : 'Open'} Thermostat summary`);
+    pill.setAttribute('aria-label', `${empty ? mini.phrase : `Heat index ${mini.index} degrees, ${mini.word}`}${mini.conflicts ? `, ${plural(mini.conflicts, 'date')} to check` : ''}. ${open ? 'Close' : 'Open'} Thermostat summary`);
     pill.setAttribute('aria-expanded', String(open));
     pill.title = `Thermostat · ${checked(mini.fetchedAt)} · drag to move`;
     card.hidden = !open;
@@ -106,14 +107,13 @@
     const pr = pill.getBoundingClientRect();
     const st = card.style;
     st.left = st.right = st.top = st.bottom = '';
-    const inner = pos.side === 'right' ? 'right' : 'left';
     if (pos.v === 'middle') {
       st.maxHeight = `${innerHeight - 2 * EDGE}px`;
       const h = card.offsetHeight;
       st.top = `${clamp(pr.top + pr.height / 2 - h / 2, EDGE, innerHeight - h - EDGE)}px`;
-      st[inner] = `${pos.side === 'right' ? vw() - pr.left + GAP : pr.right + GAP}px`;
+      st[pos.side] = `${pos.side === 'right' ? vw() - pr.left + GAP : pr.right + GAP}px`;
     } else {
-      st[inner] = `${MARGIN}px`;
+      st[pos.side] = `${MARGIN}px`;
       if (pos.v === 'top') { st.top = `${pr.bottom + GAP}px`; st.maxHeight = `${innerHeight - pr.bottom - GAP - EDGE}px`; }
       else { st.bottom = `${innerHeight - pr.top + GAP}px`; st.maxHeight = `${pr.top - GAP - EDGE}px`; }
     }
@@ -130,7 +130,7 @@
     const bars = mini.spark.map((s, i) => `<i class="l${s.lvl}${i === 0 ? ' now' : ''}" style="height:${Math.max(8, Math.round(s.h * 100))}%" title="${esc(longDay(s.day))}: ${plural(s.count, 'item')}"></i>`).join('');
     const next = mini.next.length
       ? mini.next.map((n) => `<li><a ${n.url ? `href="${esc(n.url)}"` : ''} class="t">${esc(n.title)}</a><span class="m">${esc(n.course)} · ${esc(when(n.dueAt))}</span></li>`).join('')
-      : '<li class="m">Nothing due.</li>';
+      : `<li class="m">${mini.fetchedAt ? 'Nothing due.' : 'Nothing loaded yet.'}</li>`;
     const rows = [];
     if (mini.over.length) rows.push(`<div class="row hot"><span>Over your limit (${mini.limit}°)</span><b>${plural(mini.over.length, 'day')} · ${esc(longDay(mini.over[0]))}</b></div>`);
     if (mini.conflicts) rows.push(`<button class="row act" data-act="check"><span>Dates to check</span><b>${mini.conflicts} →</b></button>`);
@@ -143,8 +143,8 @@
         <button class="ic" data-act="close" aria-label="Close" title="Close">${'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</button>
       </header>
       <div class="hero">
-        <div class="big"><span class="num">${mini.index}°</span><span class="scale" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, mini.index))}%"></i></span></div>
-        <div><div class="phrase">${esc(mini.phrase || mini.word)}</div><div class="k">${esc(mini.word)} · next 7 days</div></div>
+        <div class="big"><span class="num">${mini.fetchedAt ? `${mini.index}°` : '–'}</span><span class="scale" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, mini.index))}%"></i></span></div>
+        <div><div class="phrase">${esc(mini.phrase || mini.word)}</div><div class="k">${esc(mini.word)}${mini.fetchedAt ? ' · next 7 days' : ''}</div></div>
       </div>
       ${mini.spark.length ? `<div class="spark" aria-hidden="true">${bars}</div><div class="k sparkk"><span>Today</span><span>2 weeks</span></div>` : ''}
       ${statusHTML()}
@@ -164,8 +164,7 @@
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'close') { open = false; render(); pill.focus(); }
-    else if (act === 'open') send({ type: 'open', hash: '#overview' });
-    else if (act === 'check') send({ type: 'open', hash: '#overview' });
+    else if (act === 'open' || act === 'check') send({ type: 'open', hash: '#overview' });
     else if (act === 'updates') send({ type: 'open', hash: '#updates' });
     else if (act === 'setup') send({ type: 'open-setup' });
     else if (act === 'refresh') sync(true); else if (act === 'hide') {
@@ -208,7 +207,6 @@
     addEventListener('pointercancel', onUp, true);
   });
   function onMove(e) {
-    if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
     e.preventDefault();
     if (!drag.moved) {
@@ -228,14 +226,14 @@
     removeEventListener('pointermove', onMove, true);
     removeEventListener('pointerup', onUp, true);
     removeEventListener('pointercancel', onUp, true);
-    if (!drag) return;
     const moved = drag.moved;
     drag = null;
     host.classList.remove('dragging');
     if (!moved) { if (e.type === 'pointerup') { open = !open; render(); if (open) sync(); } return; }
     const n = nearest();
     slots.hidden = true;
-    if (n) { const [side, v] = n.dataset.slot.split('-'); pos = { side, v }; }
+    const [side, v] = n.dataset.slot.split('-');
+    pos = { side, v };
     render();
     store()?.set({ miniPos: pos });
   }
@@ -266,15 +264,13 @@
     render();
     if (settings.setupDone && settings.miniOnCanvas !== false) sync();
   });
-  try {
-    chrome.storage.onChanged.addListener((ch, area) => {
-      if (area !== 'local') return;
-      if (ch.mini) mini = ch.mini.newValue;
-      if (ch.settings) settings = ch.settings.newValue || {};
-      if (Object.keys(LOOK).some((k) => k in ch)) store()?.get(LOOK).then(applyLook);
-      if (ch.mini || ch.settings) render();
-    });
-  } catch {}
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local') return;
+    if (ch.mini) mini = ch.mini.newValue;
+    if (ch.settings) settings = ch.settings.newValue || {};
+    if (Object.keys(LOOK).some((k) => k in ch)) store()?.get(LOOK).then(applyLook);
+    if (ch.mini || ch.settings) render();
+  });
 
   function CSS() {
     return `

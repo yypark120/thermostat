@@ -31,6 +31,9 @@ export function diffItems(prev, next, { checked, now = Date.now() } = {}) {
   return changes;
 }
 
+// Activity entries carry `at` as milliseconds or as an ISO string.
+export const newestFirst = (a, b) => new Date(b.at) - new Date(a.at);
+
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export function describe(change) {
@@ -41,6 +44,5 @@ export function describe(change) {
     case 'moved': return `Moved: ${base}, ${fmtDay(change.from)} to ${fmtDay(item.dueAt)}`;
     case 'points': return `Points: ${base}, ${change.from} to ${item.points}`;
     case 'removed': return `Removed: ${base}`;
-    default: return base;
   }
 }
