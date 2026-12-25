@@ -4,7 +4,7 @@ A Chrome extension that shows how much work lands on each day and week across al
 
 Built for the University of Michigan's Canvas (`umich.instructure.com`). Everything stays in Chrome's local storage. There is no server, account or analytics.
 
-Version 2.0.3. See [CHANGELOG.md](CHANGELOG.md).
+Version 2.0.5. See [CHANGELOG.md](CHANGELOG.md).
 
 <img src="docs/screenshots/overview.png" alt="The Thermostat dashboard during finals week: the heat index gauge at 100 degrees with the peak day light on Thursday, the term's thermograph crossing the 75 degree heat limit, a heat map of every day in the term, and the selected day's exams">
 
@@ -114,7 +114,7 @@ The look follows Dia and Ardia: warm paper, a serif reserved for the big numbers
 ```
 npm test               # unit tests on synthetic Canvas responses and sample syllabus text
 npm run icons          # regenerate extension/icons
-scripts/package.sh     # build dist/thermostat-<version>.zip
+scripts/package.sh     # build dist/thermostat-<version>.zip and -store.zip (for the Chrome Web Store)
 ```
 
 To release: bump `version` in `extension/manifest.json` and `package.json`, add a section to `CHANGELOG.md`, commit, then tag and push (`git tag -a v1.2.0 -m "Thermostat 1.2.0" && git push origin v1.2.0`). The release workflow runs the tests, checks the tag matches the manifest, and publishes the release with the zip attached.
