@@ -2,6 +2,7 @@
 // accepted ones into the item list. Parsers for binary files are injected so this runs in Node.
 import { BASE, AuthError, getAll } from './canvas.js';
 import { htmlToText } from './text.js';
+import { limiter, politeFetch } from './limit.js';
 import { extractCandidates, extractChanges, matchesCanvas, findConflict, PARSER_VERSION } from './dates.js';
 import { applyOverrides } from './conflicts.js';
 import { extractReadings, extractWorkload, pickWorkload } from './workload.js';
@@ -10,15 +11,23 @@ import { extractBreakdown, applyBreakdown, fit } from './grading.js';
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_PAGES = 12;
 const STALE = /(?:^|[^a-z])(old|outdated|obsolete|archived?|previous|superseded|backup)(?:[^a-z]|$)/i;
+// Files downloaded and parsed at once, across courses, so large PDFs do not pile up in memory.
+const fileSlot = limiter(3);
 
-async function tryJson(fetchFn, url) {
+// A dropped connection, a server error or rate limiting may work next time; "not found" will not.
+const isTransient = (e) => !e.status || e.status >= 500 || e.status === 408;
+
+// null when Canvas has nothing to give. `missed` is called if that may only be temporary.
+async function tryAll(fetchFn, url, missed) {
   try {
-    return (await getAll(fetchFn, url))[0] ?? null;
+    return await getAll(fetchFn, url);
   } catch (e) {
     if (e instanceof AuthError) throw e;
+    if (isTransient(e)) missed?.();
     return null;
   }
 }
+const tryJson = async (fetchFn, url, missed) => (await tryAll(fetchFn, url, missed))?.[0] ?? null;
 
 const uniq = (arr) => [...new Set(arr)];
 
@@ -33,7 +42,7 @@ function fileKindOf(meta) {
 
 // Every place a syllabus or due-date list might live. HTML sources carry their text; file
 // sources carry only an id and are downloaded later.
-export async function discoverSources(fetchFn, course, { base = BASE } = {}) {
+export async function discoverSources(fetchFn, course, { base = BASE, missed } = {}) {
   const id = course.id;
   const sources = [];
   const bodies = [];
@@ -44,42 +53,42 @@ export async function discoverSources(fetchFn, course, { base = BASE } = {}) {
     bodies.push(body);
   };
 
-  const info = await tryJson(fetchFn, `${base}/api/v1/courses/${id}?include[]=syllabus_body`);
+  const api = `${base}/api/v1/courses/${id}`;
+  const [info, front] = await Promise.all([tryJson(fetchFn, `${api}?include[]=syllabus_body`, missed), tryJson(fetchFn, `${api}/front_page`, missed)]);
   if (info?.syllabus_body) addHtml(`${id}:syllabus`, 'Syllabus tab', info.syllabus_body, info.syllabus_body.length);
-  const front = await tryJson(fetchFn, `${base}/api/v1/courses/${id}/front_page`);
   if (front?.body) addHtml(`${id}:front`, 'Course home page', front.body, front.updated_at || front.body.length);
 
   const slugs = uniq(bodies.flatMap((b) => [...b.matchAll(new RegExp(`/courses/${id}/pages/([\\w%.-]+)`, 'g'))].map((m) => m[1]))).filter((s) => s !== 'front-page').slice(0, MAX_PAGES);
-  for (const slug of slugs) {
-    const page = await tryJson(fetchFn, `${base}/api/v1/courses/${id}/pages/${slug}`);
-    if (page?.body) addHtml(`${id}:page:${slug}`, `Page: ${page.title || slug}`, page.body, page.updated_at || page.body.length);
-  }
+  // Fetched together, added in link order.
+  const pages = await Promise.all(slugs.map((slug) => tryJson(fetchFn, `${api}/pages/${slug}`, missed)));
+  pages.forEach((page, n) => {
+    if (page?.body) addHtml(`${id}:page:${slugs[n]}`, `Page: ${page.title || slugs[n]}`, page.body, page.updated_at || page.body.length);
+  });
 
+  const fileIds = uniq(bodies.flatMap((b) => [...b.matchAll(new RegExp(`/courses/${id}/files/(\\d+)`, 'g'))].map((m) => m[1])));
+  const [linked, searched] = await Promise.all([
+    Promise.all(fileIds.map((fid) => tryJson(fetchFn, `${api}/files/${fid}`, missed))),
+    Promise.all(['syllabus', 'due dates', 'schedule'].map((term) => tryAll(fetchFn, `${api}/files?search_term=${encodeURIComponent(term)}&per_page=20`, missed))),
+  ]);
   const metas = new Map();
-  for (const fid of uniq(bodies.flatMap((b) => [...b.matchAll(new RegExp(`/courses/${id}/files/(\\d+)`, 'g'))].map((m) => m[1])))) {
-    const meta = await tryJson(fetchFn, `${base}/api/v1/courses/${id}/files/${fid}`);
-    if (meta) metas.set(String(meta.id), meta);
-  }
-  for (const term of ['syllabus', 'due dates', 'schedule']) {
-    try {
-      for (const meta of await getAll(fetchFn, `${base}/api/v1/courses/${id}/files?search_term=${encodeURIComponent(term)}&per_page=20`)) metas.set(String(meta.id), meta);
-    } catch (e) {
-      if (e instanceof AuthError) throw e;
-    }
-  }
+  for (const meta of [...linked, ...searched.flatMap((list) => list || [])]) if (meta) metas.set(String(meta.id), meta);
   for (const meta of metas.values()) {
     const fileKind = fileKindOf(meta);
     if (!fileKind || (meta.size || 0) > MAX_FILE_BYTES) continue;
-    sources.push({ key: `${id}:file:${meta.id}`, kind: 'file', fileKind, fileId: meta.id, label: meta.display_name || meta.filename, version: String(meta.modified_at || meta.updated_at || meta.size), size: meta.size || 0, stale: STALE.test(meta.display_name || meta.filename || '') });
+    sources.push({ key: `${id}:file:${meta.id}`, kind: 'file', fileKind, fileId: meta.id, label: meta.display_name || meta.filename, version: String(meta.modified_at || meta.updated_at || meta.size), size: meta.size || 0, url: meta.url, stale: STALE.test(meta.display_name || meta.filename || '') });
   }
   return sources;
 }
 
-export async function downloadFile(fetchFn, courseId, fileId, base) {
-  const meta = await tryJson(fetchFn, `${base}/api/v1/courses/${courseId}/files/${fileId}`);
-  if (!meta?.url) throw new Error('Canvas did not give a download link');
-  const res = await fetchFn(meta.url, { credentials: 'include' });
-  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
+// `link` is the download link discovery already got; without one, or if it is refused, ask again.
+export async function downloadFile(fetchFn, courseId, fileId, base, link) {
+  let res = link ? await fetchFn(link, { credentials: 'include' }) : null;
+  if (!res?.ok) {
+    const [meta] = await getAll(fetchFn, `${base}/api/v1/courses/${courseId}/files/${fileId}`);
+    if (!meta?.url) throw new Error('Canvas did not give a download link');
+    res = await fetchFn(meta.url, { credentials: 'include' });
+  }
+  if (!res.ok) throw Object.assign(new Error(`Download failed (HTTP ${res.status})`), { status: res.status });
   return new Uint8Array(await res.arrayBuffer());
 }
 
@@ -123,47 +132,50 @@ function dedupe(cands) {
 }
 
 // Re-reads a course's sources. A source whose version has not changed keeps its earlier results.
-export async function syncCourse(fetchFn, course, prev = {}, parsers, { base = BASE, now = Date.now(), onProgress } = {}) {
-  const found = await discoverSources(fetchFn, course, { base });
+// If Canvas could not be fully read, what was known before is kept and the result is marked
+// `incomplete`, so it is tried again.
+export async function syncCourse(fetchFn, course, prev = {}, parsers, { base = BASE, now = Date.now(), onProgress, sleep } = {}) {
+  const get = politeFetch(fetchFn, { sleep });
+  let incomplete = false;
+  const missed = () => { incomplete = true; };
+  const found = await discoverSources(get, course, { base, missed });
   const prevSources = prev.sources || [];
   const prevCands = prev.candidates || [];
   const opts = { termStart: course.termStart, termEnd: course.termEnd, now };
-  const sources = [];
-  let candidates = [];
+  const keep = (old) => ({ sources: [old], cands: prevCands.filter((c) => c.sourceKey === old.key) });
 
-  for (const s of found) {
+  const read = async (s) => {
     const meta = { key: s.key, kind: s.kind, label: s.label, version: s.version };
     const old = prevSources.find((p) => p.key === s.key);
-    if (old && old.version === s.version && old.status === 'ok' && old.pv === PARSER_VERSION) {
-      sources.push(old);
-      candidates.push(...prevCands.filter((c) => c.sourceKey === s.key));
-      continue;
-    }
-    if (s.stale) {
-      sources.push({ ...meta, status: 'skipped', note: 'looks outdated', count: 0 });
-      continue;
-    }
-    if (s.fileKind === 'unsupported') {
-      sources.push({ ...meta, status: 'unsupported', count: 0 });
-      continue;
-    }
-    onProgress?.(s.label);
+    if (old && old.version === s.version && old.status === 'ok' && old.pv === PARSER_VERSION) return keep(old);
+    if (s.stale) return { sources: [{ ...meta, status: 'skipped', note: 'looks outdated', count: 0 }] };
+    if (s.fileKind === 'unsupported') return { sources: [{ ...meta, status: 'unsupported', count: 0 }] };
     try {
-      const text = s.kind === 'html' ? s.text : await parsers[s.fileKind](await downloadFile(fetchFn, course.id, s.fileId, base));
+      const load = () => {
+        onProgress?.(s.label);
+        return downloadFile(get, course.id, s.fileId, base, s.url).catch((e) => { e.download = true; throw e; }).then((bytes) => parsers[s.fileKind](bytes));
+      };
+      if (s.kind === 'html') onProgress?.(s.label);
+      const text = s.kind === 'html' ? s.text : await fileSlot(load);
       const { cands, workload, breakdown } = readText(text, { ...opts, sourceLabel: s.label }, s.key);
-      candidates.push(...cands);
-      sources.push({ ...meta, status: 'ok', count: cands.length, chars: text.length, pv: PARSER_VERSION, workload, breakdown });
+      return { sources: [{ ...meta, status: 'ok', count: cands.length, chars: text.length, pv: PARSER_VERSION, workload, breakdown }], cands };
     } catch (e) {
       if (e instanceof AuthError) throw e;
-      sources.push({ ...meta, status: 'error', error: String(e.message || e).slice(0, 140), count: 0 });
+      if (e.download && isTransient(e)) {
+        missed();
+        if (old?.status === 'ok') return keep(old);
+      }
+      return { sources: [{ ...meta, status: 'error', error: String(e.message || e).slice(0, 140), count: 0 }] };
     }
-  }
-  for (const p of prevSources.filter((p) => p.kind === 'manual')) {
-    sources.push(p);
-    candidates.push(...prevCands.filter((c) => c.sourceKey === p.key));
-  }
-  const announcements = await fetchAnnouncementChanges(fetchFn, course, prev.announcements || [], { base, now });
-  return { sources, candidates: dedupe(candidates), announcements, decisions: prev.decisions || {}, workload: pickWorkload(sources.map((x) => x.workload)), breakdown: pickBreakdown(sources), parsedAt: now };
+  };
+
+  const [results, announcements] = await Promise.all([Promise.all(found.map(read)), fetchAnnouncementChanges(get, course, prev.announcements || [], { base, now })]);
+  // Uploads are always kept. So is anything not found this time if Canvas could not be fully read.
+  const seen = new Set(found.map((s) => s.key));
+  results.push(...prevSources.filter((p) => p.kind === 'manual' || (incomplete && !seen.has(p.key))).map(keep));
+  const sources = results.flatMap((r) => r.sources);
+  const candidates = results.flatMap((r) => r.cands || []);
+  return { sources, candidates: dedupe(candidates), announcements, decisions: prev.decisions || {}, workload: pickWorkload(sources.map((x) => x.workload)), breakdown: pickBreakdown(sources), parsedAt: now, ...(incomplete && { incomplete }) };
 }
 
 // A rescan takes a while. This lays its result over whatever was saved in the meantime: uploads,

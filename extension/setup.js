@@ -172,10 +172,12 @@ async function scanSyllabi() {
   if (S.scanning || S.scanned || !S.snap) return;
   S.scanning = true;
   render();
+  // A few courses at a time; requests are limited separately, in limit.js. Each is picked afresh,
+  // so a course added while the scan runs is read too.
   const done = new Set();
-  let c;
-  // Picked afresh each time, so a course added while the scan runs is read too.
-  while (!S.cancelScan && (c = S.snap.courses.find((x) => S.selected.has(x.id) && !done.has(x.id)))) {
+  const scanNext = async () => {
+    const c = !S.cancelScan && S.snap.courses.find((x) => S.selected.has(x.id) && !done.has(x.id));
+    if (!c) return;
     done.add(c.id);
     S.scanLabel[c.id] = 'Looking through the course…';
     render();
@@ -185,12 +187,14 @@ async function scanSyllabi() {
       S.syllabus[c.id] = mergeRescan(before, scanned, S.syllabus[c.id]);
     } catch (e) {
       const old = S.syllabus[c.id] || {};
-      S.syllabus[c.id] = { ...old, sources: old.sources || [], candidates: old.candidates || [], error: e.message };
+      S.syllabus[c.id] = { ...old, sources: old.sources || [], candidates: old.candidates || [], error: e.message, incomplete: true };
     }
     delete S.scanLabel[c.id];
     await save();
     render();
-  }
+    await scanNext();
+  };
+  await Promise.all([scanNext(), scanNext(), scanNext(), scanNext()]);
   S.scanning = false;
   S.scanned = !S.cancelScan;
   render();
@@ -226,6 +230,7 @@ function courseGroup(c) {
     : st?.error ? `Could not scan: ${st.error}`
     : !st ? 'Waiting…'
     : st.sources.length ? `${plural(st.sources.length, 'source')} · ${plural(cands.length, 'date')} read · ${accepted} will be added`
+    : st.incomplete ? 'Canvas could not be fully read. The dashboard will try again.'
     : 'No syllabus found in Canvas.';
 
   const g = group(el('div', { className: 'item static' },

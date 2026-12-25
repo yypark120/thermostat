@@ -42,14 +42,19 @@ test('setup: a scan set aside with "Do this later" resumes on the way back', asy
   let release;
   const held = new Promise((r) => { release = r; });
   const asked = [];
-  const { $ } = await openSetup('?step=syllabi', { settings: { selectedCourseIds: [1, 2] } }, canvas({ gate: () => held, asked }));
+  // Six courses, so some are still waiting when the four in flight are set aside.
+  const six = [1, 2, 3, 4, 5, 6];
+  const get = canvas({ gate: () => held, asked });
+  const many = async (url) => (new URL(url).pathname === '/api/v1/courses' ? reply(six.map((id) => ({ id, name: `Course ${id}` }))) : get(url));
+  const { $ } = await openSetup('?step=syllabi', { settings: { selectedCourseIds: six } }, many);
   button($('nav'), 'Do this later').onclick();
   release();
   await settle();
-  assert.deepEqual(asked, ['1']);
+  assert.deepEqual([...asked].sort(), ['1', '2', '3', '4']); // no new course starts
+  asked.length = 0;
   button($('nav'), 'Back').onclick();
   await settle();
-  assert.deepEqual(asked, ['1', '1', '2']); // the resumed scan passes over course 1 again
+  assert.deepEqual([...asked].sort(), ['1', '2', '3', '4', '5', '6']); // the resumed scan reads the rest
   assert.doesNotMatch($('sbody').text, /Waiting/);
 });
 
