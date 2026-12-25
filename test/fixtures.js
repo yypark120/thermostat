@@ -65,10 +65,11 @@ export function fakeFetch(overrides = {}) {
     if (overrides[u.pathname]) return overrides[u.pathname](u);
     if (u.pathname === '/api/v1/courses') return reply(courses);
     if (u.pathname === '/api/v1/planner/items') return reply(planner);
-    let m = u.pathname.match(/^\/api\/v1\/courses\/(\d+)\/assignments$/);
-    if (m) return reply(assignments[m[1]] || []);
-    m = u.pathname.match(/^\/api\/v1\/courses\/(\d+)\/assignment_groups$/);
-    if (m) return reply(groups[m[1]] || []);
+    const m = u.pathname.match(/^\/api\/v1\/courses\/(\d+)\/assignment_groups$/);
+    if (m) {
+      const list = assignments[m[1]] || [];
+      return reply((groups[m[1]] || []).map((g) => ({ ...g, assignments: list.filter((a) => a.assignment_group_id === g.id) })));
+    }
     return reply({}, { status: 404 });
   };
 }

@@ -24,7 +24,7 @@ function canvas({ gate = null, asked = [] } = {}) {
     const u = new URL(url);
     const p = u.pathname;
     if (p === '/api/v1/courses') return reply(courseList);
-    if (p.endsWith('/assignments')) return reply([{ id: 9, name: 'Midterm exam', due_at: due, points_possible: 10 }]);
+    if (p.endsWith('/assignment_groups')) return reply([{ id: 1, position: 1, assignments: [{ id: 9, name: 'Midterm exam', due_at: due, points_possible: 10 }] }]);
     const m = p.match(/^\/api\/v1\/courses\/(\d+)$/);
     if (m) { asked.push(m[1]); await gate?.(); }
     return reply([]);

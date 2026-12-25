@@ -32,9 +32,8 @@ globalThis.fetch = async (url) => {
   if (p === '/api/v1/courses') return reply(canvas.courses.map((id) => ({ id, name: `Course ${id}` })));
   if (p === '/api/v1/planner/items') return reply(canvas.planner);
   if (p === '/api/v1/announcements') { await canvas.during?.(); return reply([]); }
-  const m = p.match(/courses\/(\d+)\/(assignments|assignment_groups)$/);
-  if (m[2] === 'assignment_groups') return reply([]);
-  return canvas.fail.includes(Number(m[1])) ? reply({}, { status: 500 }) : reply(canvas.assignments[m[1]] || []);
+  const [, id] = p.match(/courses\/(\d+)\/assignment_groups$/);
+  return canvas.fail.includes(Number(id)) ? reply({}, { status: 500 }) : reply([{ id: 1, position: 1, assignments: canvas.assignments[id] || [] }]);
 };
 
 async function reset(selectedCourseIds = [1]) {
