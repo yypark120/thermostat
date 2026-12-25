@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { htmlToText, docxToText, wordXmlToText, pdfItemsToLines, decodeEntities } from '../extension/text.js';
 
-// Builds a minimal zip with one deflated entry.
 function zipOne(name, content, { stored = false } = {}) {
   const data = Buffer.from(content);
   const comp = stored ? data : deflateRawSync(data);
@@ -20,7 +19,6 @@ function zipOne(name, content, { stored = false } = {}) {
   central.writeUInt32LE(comp.length, 20);
   central.writeUInt32LE(data.length, 24);
   central.writeUInt16LE(nameBuf.length, 28);
-  central.writeUInt32LE(0, 42);
   const eocd = Buffer.alloc(22);
   eocd.writeUInt32LE(0x06054b50, 0);
   eocd.writeUInt16LE(1, 8);
@@ -61,4 +59,8 @@ test('pdfItemsToLines groups by line, orders left to right, and turns wide gaps 
     it('Midterm', 100, 480), it(' exam', 135, 480),
   ];
   assert.deepEqual(pdfItemsToLines(items), ['Syllabus', 'Homework 2\tSep 18\t5%', 'Midterm exam']);
+});
+
+test('a numeric entity past the end of Unicode is left as written', () => {
+  assert.equal(htmlToText('a &#99999999; b &#x110000; c &#x41; &#66;'), 'a &#99999999; b &#x110000; c A B');
 });

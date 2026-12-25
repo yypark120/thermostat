@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildMini, shortCourse } from '../extension/summary.js';
 
 const item = (id, dueAt, extra = {}) => ({ id, courseId: 1, course: 'PSYCH 240 001 FA 2026', title: `Item ${id}`, kind: 'problemset', dueAt, pointsPossible: 10, weightPct: 10, submitted: false, source: 'assignment', ...extra });
@@ -40,5 +41,13 @@ test('buildMini without a snapshot is empty, not an error', () => {
   const m = buildMini({ state: { status: 'needs-login' } });
   assert.equal(m.status, 'needs-login');
   assert.equal(m.index, 0);
+  assert.equal(m.word, 'No data');
+  assert.equal(m.phrase, 'Sign in to Canvas.');
   assert.deepEqual(m.next, []);
+});
+
+test('dark theme shadows stay valid, and the first "Next up" row has no divider', () => {
+  const css = readFileSync(new URL('../extension/thermostat.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /--lift: none/); // "inset ..., none" is not a valid box-shadow
+  assert.match(css, /\.k \+ \.nu \{ border-top: 0; \}/);
 });

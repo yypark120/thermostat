@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diffItems, describe } from '../extension/diff.js';
+import { diffItems, describe, newestFirst } from '../extension/diff.js';
 
 const NOW = Date.parse('2026-10-10T12:00:00Z');
 const it = (id, over = {}) => ({ id, courseId: 1, course: 'STATS 250', title: `Item ${id}`, dueAt: '2026-10-20T04:00:00Z', points: 10, weightPct: 5, ...over });
@@ -43,4 +43,10 @@ test('an old item dropping out of the data is not reported removed', () => {
 test('describe reads naturally', () => {
   assert.match(describe({ type: 'added', item: it('a') }), /^New: STATS 250: Item a, due Oct 20$/);
   assert.match(describe({ type: 'moved', item: it('a'), from: '2026-10-15T16:00:00Z' }), /^Moved: .*Oct 15 to Oct 20$/);
+});
+
+test('activity sorts newest first across millisecond and ISO timestamps', () => {
+  const day = (d) => `2026-10-${d}T12:00:00Z`;
+  const entries = [{ at: Date.parse(day('01')) }, { at: day('10') }, { at: Date.parse(day('15')) }, { at: day('05') }];
+  assert.deepEqual(entries.sort(newestFirst).map((e) => new Date(e.at).getUTCDate()), [15, 10, 5, 1]);
 });
