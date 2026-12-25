@@ -1,6 +1,6 @@
 import { fetchSnapshot, AuthError, ORIGIN } from './canvas.js';
 import { diffItems, describe } from './diff.js';
-import { weekKeyOf, dayKey, weekRank, dailyLoad, DEFAULT_KINDS } from './score.js';
+import { weekKeyOf, dayKey, weekRanker, dailyLoad, DEFAULT_KINDS } from './score.js';
 import { fetchAnnouncementChanges, mergeSyllabus } from './syllabus.js';
 import { dailySeries, daysOverSetpoint } from './heat.js';
 import { computeConflicts } from './conflicts.js';
@@ -210,10 +210,12 @@ async function runRefresh() {
     let changes = [];
     if (prev) {
       changes = diffItems(prev, items, { checked: new Set(snap.okCourseIds) });
+      let rankOf;
       for (const c of changes) {
         if (c.type !== 'added' && c.type !== 'moved') continue;
         const week = weekKeyOf(dayKey(c.item.dueAt));
-        c.impact = { week, ...weekRank(items.filter((i) => !i.submitted), week) };
+        rankOf ||= weekRanker(items.filter((i) => !i.submitted));
+        c.impact = { week, ...rankOf(week) };
       }
     }
 
