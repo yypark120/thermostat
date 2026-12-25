@@ -17,7 +17,9 @@ The screenshots use one real term's due dates and grade weights, with generic co
 
 ## Install
 
-Thermostat isn't on the Chrome Web Store yet, so it's installed by hand. Use Chrome or another Chromium browser (Edge, Brave, Arc). Whichever way you download it, Chrome needs the folder that has `manifest.json` directly inside it.
+Install Thermostat from the [Chrome Web Store](https://chromewebstore.google.com/detail/thermostat/encnmhbhadomlcpbgbllgkampefagfbi), then follow the setup that opens. Chrome keeps it up to date.
+
+You can also load it by hand in Chrome or another Chromium browser (Edge, Brave, Arc). Whichever way you download it, Chrome needs the folder that has `manifest.json` directly inside it.
 
 **From the release zip (no Git needed)**
 
@@ -47,7 +49,9 @@ Chrome may show a "Disable developer mode extensions" warning on startup. Choose
 
 ## Update
 
-Thermostat checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
+Chrome Web Store installs update on their own. The rest of this section is for copies loaded by hand.
+
+A copy loaded by hand checks GitHub for a new release twice a day. When one is out, the dashboard's top bar says "Version X is out", Settings shows it next to the version number, and you get one notification.
 
 - **With Git:** run `git pull` in the `thermostat` folder.
 - **Release zip:** extract the new zip and copy the files from its `thermostat` folder into your existing `thermostat` folder, replacing them. Chrome keeps loading the folder you first picked, so the new files have to go there.
@@ -57,8 +61,6 @@ Thermostat checks GitHub for a new release twice a day. When one is out, the das
 Thermostat notices the new files and reloads itself at its next Canvas check (every 30 minutes by default), or right away the next time Chrome starts or you open the dashboard. To apply it immediately, press the reload arrow on Thermostat's card in `chrome://extensions`.
 
 Don't remove the extension to update it: removing it deletes your settings, syllabi and history.
-
-Fully automatic updates come with the Chrome Web Store listing.
 
 ## What you see
 
