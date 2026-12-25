@@ -90,8 +90,8 @@ function cleanTitle(s, dates, cue = false) {
     .replace(/^[\s\-•*·–—:|,;]+|[\s\-•*·–—:|,;]+$/g, '')
     .replace(/\b(?:(?:is|are|will be)\s+)?(?:due|deadline)\b/gi, ' ')
     .replace(/\s{2,}/g, ' ');
-  if (cue) t = t.replace(CUE_WORDS, ' ').replace(/\b(?:now|new|instead|please note|reminder|update|announcement|from|to|until|till)\b/gi, ' ').replace(/\s{2,}/g, ' ');
   if (cue) {
+    t = t.replace(CUE_WORDS, ' ').replace(/\b(?:now|new|instead|please note|reminder|update|announcement|from|to|until|till)\b/gi, ' ').replace(/\s{2,}/g, ' ');
     // "I am extending the deadline for the final project until": keep what the change is about.
     t = t.replace(/^\s*(?:i am|i'm|we are|we're|i have|we have|please note that|note that)\s+/i, '');
     const about = t.match(/\b(?:for|of)\s+(?:the\s+|our\s+|your\s+)?(.{3,})$/i);
@@ -210,7 +210,6 @@ export function extractCandidates(text, opts = {}) {
       kind,
       weightPct: pct ? Math.min(100, Number(pct[1])) : 0,
       confidence: !SESSION.test(title) && (allDated || STRONG.test(title)) ? 'high' : 'low',
-      line: seg.replace(/\t/g, '  ').trim().slice(0, 180),
       sourceLabel: opts.sourceLabel || '',
     });
   }

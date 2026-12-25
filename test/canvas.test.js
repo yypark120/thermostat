@@ -97,10 +97,11 @@ test('a failing planner call keeps assignments and reports plannerOk false; auth
 
 test('a failing course is reported, not fatal; an auth failure is fatal', async () => {
   const failing = fakeFetch({ '/api/v1/courses/2/assignments': () => reply({}, { status: 500 }) });
-  const snap = await fetchSnapshot(failing);
+  const now = Date.parse('2026-10-10T00:00:00Z'); // course 5 counts as current only near its end date
+  const snap = await fetchSnapshot(failing, { now });
   assert.deepEqual(snap.failedCourseIds, [2]);
   assert.deepEqual(snap.okCourseIds.sort(), [1, 5]);
 
   const expired = fakeFetch({ '/api/v1/courses/1/assignments': () => reply('', { status: 401 }) });
-  await assert.rejects(fetchSnapshot(expired), AuthError);
+  await assert.rejects(fetchSnapshot(expired, { now }), AuthError);
 });

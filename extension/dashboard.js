@@ -1,13 +1,14 @@
 import { UPDATE_HELP_URL } from './updates.js';
 import { ORIGIN } from './canvas.js';
 import { DEFAULT_KINDS, dailyLoad, weeklyLoad, levelFn, crunchWeeks, dayKey, addDays, weekKeyOf } from './score.js';
-import { mergeSyllabus, syncCourse, weightSource } from './syllabus.js';
-import { undatedShare } from './grading.js';
+import { mergeSyllabus, syncCourse, mergeRescan } from './syllabus.js';
+import { undatedShare, weightSource } from './grading.js';
 import { PARSER_VERSION } from './dates.js';
 import { parsers } from './parsers.js';
-import { computeConflicts, recordChoice, toggleChoice, CHOICE_TEXT } from './conflicts.js';
+import { computeConflicts, recordChoice, toggleChoice } from './conflicts.js';
 import { bindThemeControl, savePref, motionReduced } from './theme.js';
-import { HEAT_WORDS, dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint } from './heat.js';
+import { newestFirst } from './diff.js';
+import { HEAT_WORDS, termSeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint } from './heat.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +35,6 @@ const fmtTime = (iso) => formatDate(dateFormats.time, new Date(iso));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const HEAT_WORD = HEAT_WORDS;
 const KIND_LABEL = { reading: 'Reading', exam: 'Exam', project: 'Project', paper: 'Paper', problemset: 'Problem set', quiz: 'Quiz', discussion: 'Discussion', other: 'Other' };
 
 let data = null; // what load() last read
@@ -103,8 +103,10 @@ async function rescanStale() {
   $('status').textContent = `Checking ${stale.length === 1 ? 'a syllabus' : `${stale.length} syllabi`} for changes…`;
   try {
     for (const c of stale) {
+      const { syllabus: before = {} } = await chrome.storage.local.get('syllabus');
+      const scanned = await syncCourse(fetch, c, before[c.id] || {}, parsers);
       const { syllabus = {} } = await chrome.storage.local.get('syllabus');
-      syllabus[c.id] = await syncCourse(fetch, c, syllabus[c.id] || {}, parsers);
+      syllabus[c.id] = mergeRescan(before[c.id], scanned, syllabus[c.id]);
       await chrome.storage.local.set({ syllabus });
     }
   } catch (e) {
@@ -125,7 +127,7 @@ function render() {
 
   const daily = dailyLoad(items, DEFAULT_KINDS, { includeDone: scope === 'all' });
   renderConflicts(open);
-  const series = buildSeries(daily);
+  const series = termSeries(daily, dayKey(new Date()));
   seriesCache = { daily, series };
   renderMap(daily); // first: it sets the color scale the hero's sparkline uses
   renderHero(items, daily, series);
@@ -165,6 +167,13 @@ const TYPE_TEXT = {
   'announced-new': 'An announcement gives a date that is not in Canvas or your syllabi.',
 };
 
+// True for a conflict side holding a date the student picked earlier, not Canvas's.
+const isMine = (s) => s?.label === 'Your choice';
+const MINE_TEXT = {
+  'syllabus-canvas': 'The syllabus gives a different date from the one you chose.',
+  'announcement-canvas': 'An announcement gives a different date from the one you chose.',
+};
+
 function side(s, extra = '') {
   const label = s.url ? el('a', { href: s.url, target: '_blank', rel: 'noreferrer', textContent: s.label }) : s.label;
   return el('div', { className: `side${extra}` }, el('span', { className: 'lab' }, label), el('span', { className: 'dt', textContent: fmtLong(new Date(s.dueAt)) }));
@@ -180,14 +189,14 @@ function renderConflicts(open) {
     box.append(el('div', { className: 'allclear' }, el('i'), 'All clear. Canvas, your syllabi and announcements agree.'));
     return;
   }
-  box.append(el('p', { className: 'hint', style: 'padding: 6px 14px 0; margin: 0', textContent: "These disagree. Canvas's date is used until you choose." }));
+  box.append(el('p', { className: 'hint', style: 'padding: 6px 14px 0; margin: 0', textContent: `These disagree. ${open.some((c) => isMine(c.right)) ? 'The date on the right' : "Canvas's date"} is used until you choose.` }));
   for (const c of open) {
     const actions = el('div', { className: 'row' });
     if (c.apply) actions.append(el('button', { className: 'btn sm pri', textContent: `Use ${fmtShort(new Date(c.apply.dueAt))}`, onclick: () => choose('use', c) }));
-    actions.append(el('button', { className: 'btn sm ghost', textContent: c.apply ? 'Keep Canvas date' : 'Dismiss', onclick: () => choose(c.apply ? 'keep' : 'dismiss', c) }));
+    actions.append(el('button', { className: 'btn sm ghost', textContent: !c.apply ? 'Dismiss' : isMine(c.right) ? 'Keep your date' : 'Keep Canvas date', onclick: () => choose(c.apply ? 'keep' : 'dismiss', c) }));
     box.append(el('div', { className: 'conf' },
       el('div', { className: 'ct' }, c.title, el('span', { className: 'tag', textContent: c.course })),
-      el('p', { className: 'hint', textContent: TYPE_TEXT[c.type] }),
+      el('p', { className: 'hint', textContent: (isMine(c.right) ? MINE_TEXT : TYPE_TEXT)[c.type] }),
       el('div', { className: 'cmp' }, side(c.left), el('span', { className: 'vs', textContent: '→' }), c.right ? side(c.right) : el('div', { className: 'side' }, el('span', { className: 'lab', textContent: 'Canvas and syllabi' }), el('span', { className: 'dt', textContent: 'No date' }))),
       actions));
   }
@@ -216,7 +225,7 @@ async function flipChoice(id) {
 
 function choiceSummary(e) {
   if (e.action === 'use') return `${e.title} now uses ${fmtShort(new Date(e.apply.dueAt))}`;
-  if (e.action === 'keep') return `${e.title} keeps Canvas's ${fmtShort(new Date(e.right.dueAt))}`;
+  if (e.action === 'keep') return `${e.title} keeps ${isMine(e.right) ? 'your' : "Canvas's"} ${fmtShort(new Date(e.right.dueAt))}`;
   if (e.action === 'dismiss' || e.action === 'hide') return `${e.title} hidden`;
   if (e.action === 'restore-all') return `Restored ${plural(e.count || 0, 'dismissed conflict')}`;
   return `${plural(e.count || 0, 'item')} back on Canvas dates`;
@@ -236,7 +245,6 @@ function toast(text, undoId) {
 // ---------- activity: Canvas changes, announcement updates, your choices ----------
 
 let feedFilter = 'all';
-const fmtClock = fmtTime;
 const dayLabel = (t) => {
   const k = dayKey(new Date(t));
   const today = dayKey(new Date());
@@ -257,19 +265,19 @@ function feedEntries(log, explained, choices) {
   for (const c of explained) {
     const link = c.because?.url ? el('a', { href: c.because.url, target: '_blank', rel: 'noreferrer', textContent: 'announcement' }) : 'announcement';
     out.push({ kind: 'ann', tone: 'ann', at: c.because?.postedAt || c.right.dueAt, title: c.title, course: c.course,
-      what: [`Moved ${fmtShort(new Date(c.left.dueAt))} → `, el('b', { textContent: fmtShort(new Date(c.right.dueAt)) }), ' by ', link, '. Canvas has the new date; the syllabus still shows the old one.'],
+      what: [`Moved ${fmtShort(new Date(c.left.dueAt))} → `, el('b', { textContent: fmtShort(new Date(c.right.dueAt)) }), ' by ', link, `. ${isMine(c.right) ? 'You are using' : 'Canvas has'} the new date; the syllabus still shows the old one.`],
       action: { label: 'Hide', fn: () => choose('hide', c) } });
   }
   for (const e of choices) {
     if (e.action === 'restore-all' || e.action === 'reset-all') continue;
-    const what = e.action === 'use' ? `You used ${fmtShort(new Date(e.apply.dueAt))} (${(e.left.label || '').replace(/\s*\(.*\)$/, '').toLowerCase()}) over Canvas's ${fmtShort(new Date(e.right.dueAt))}`
-      : e.action === 'keep' ? `You kept Canvas's ${fmtShort(new Date(e.right.dueAt))} over ${fmtShort(new Date(e.left.dueAt))}`
+    const what = e.action === 'use' ? `You used ${fmtShort(new Date(e.apply.dueAt))} (${(e.left.label || '').replace(/\s*\(.*\)$/, '').toLowerCase()}) over ${isMine(e.right) ? 'your earlier' : "Canvas's"} ${fmtShort(new Date(e.right.dueAt))}`
+      : e.action === 'keep' ? `You kept ${isMine(e.right) ? 'your' : "Canvas's"} ${fmtShort(new Date(e.right.dueAt))} over ${fmtShort(new Date(e.left.dueAt))}`
       : e.action === 'hide' ? 'You hid this update' : 'You dismissed this conflict';
     out.push({ kind: 'mine', tone: e.undoneAt ? 'undone' : 'mine', at: e.at, title: e.title, course: e.course,
-      what: e.undoneAt ? `${what} · undone ${fmtClock(e.undoneAt)}` : what, undone: !!e.undoneAt,
+      what: e.undoneAt ? `${what} · undone ${fmtTime(e.undoneAt)}` : what, undone: !!e.undoneAt,
       action: { label: e.undoneAt ? 'Redo' : 'Undo', fn: () => flipChoice(e.id) } });
   }
-  return out.sort((a, b) => (a.at < b.at ? 1 : -1));
+  return out.sort(newestFirst);
 }
 
 function renderFeed(log, explained, choices) {
@@ -287,7 +295,7 @@ function renderFeed(log, explained, choices) {
     if (d !== day) { day = d; box.append(el('div', { className: 'fday', textContent: d })); }
     const title = e.url ? el('a', { href: e.url, target: '_blank', rel: 'noreferrer', textContent: e.title }) : e.title;
     box.append(el('div', { className: `frow ${e.tone}${e.undone ? ' undone' : ''}` },
-      el('span', { className: 'ftime', textContent: fmtClock(e.at) }),
+      el('span', { className: 'ftime', textContent: fmtTime(e.at) }),
       el('i', { className: 'fdot', title: { canvas: 'Canvas', ann: 'Announcement', mine: 'Your choice' }[e.kind] }),
       el('div', { className: 'fbody' }, el('div', { className: 'ft' }, title, el('span', { className: 'tag', textContent: e.course })), el('div', { className: 'fm' }, ...[].concat(e.what))),
       e.action ? el('button', { className: 'btn sm ghost', textContent: e.action.label, onclick: e.action.fn }) : el('span')));
@@ -302,13 +310,6 @@ function renderFeed(log, explained, choices) {
 }
 
 // ---------- hero: gauge, readouts, sparkline ----------
-
-function buildSeries(daily) {
-  const keys = [...daily.keys()].sort();
-  if (!keys.length) return [];
-  const today = dayKey(new Date());
-  return dailySeries(daily, weekKeyOf(keys[0] < today ? keys[0] : today), addDays(weekKeyOf(keys[keys.length - 1]), 6));
-}
 
 let gauge = null;
 const G = { cx: 120, cy: 118, r: 84, start: 135, sweep: 270 };
@@ -430,7 +431,7 @@ function renderHero(items, daily, series) {
     const d = keyDate(peakDay.day), lvl = heatOf(peakDay.load);
     $('stickerText').textContent = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
     sticker.dataset.level = String(Math.max(1, lvl));
-    sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORD[lvl]})`;
+    sticker.title = `Busiest day coming up: ${fmtLong(d)} (${HEAT_WORDS[lvl]})`;
     sticker.setAttribute('aria-label', `Show the busiest day coming up, ${fmtLong(d)}`);
     sticker.onclick = () => select(peakDay.day, daily);
   } else {
@@ -615,7 +616,6 @@ function renderMap(daily) {
   months.replaceChildren();
   const keys = [...daily.keys()].sort();
   const today = dayKey(new Date());
-  $('map').hidden = false;
   if (!keys.length) {
     $('map').querySelector('.mapwrap').hidden = true;
     $('dayHead').replaceChildren(); $('detail').replaceChildren(el('div', { className: 'mut', textContent: 'Nothing to show yet.' }));
@@ -652,7 +652,7 @@ function renderMap(daily) {
     col++;
     const cell = daily.get(day);
     const n = cell?.items.length || 0;
-    const b = el('button', { className: `cell l${level(cell?.load || 0)}${day === today ? ' today' : ''}`, type: 'button', title: `${fmtLong(keyDate(day))}${n ? `: ${plural(n, 'item')}` : ''}`, 'aria-label': `${fmtLong(keyDate(day))}, ${HEAT_WORD[level(cell?.load || 0)].toLowerCase()}, ${plural(n, 'item')}` });
+    const b = el('button', { className: `cell l${level(cell?.load || 0)}${day === today ? ' today' : ''}`, type: 'button', title: `${fmtLong(keyDate(day))}${n ? `: ${plural(n, 'item')}` : ''}`, 'aria-label': `${fmtLong(keyDate(day))}, ${HEAT_WORDS[level(cell?.load || 0)].toLowerCase()}, ${plural(n, 'item')}` });
     b.dataset.day = day;
     if (n) b.dataset.n = String(n);
     b.style.setProperty('--c', String(Math.floor((col - 1) / 7)));
@@ -677,7 +677,7 @@ function select(day, daily) {
   const today = dayKey(new Date());
   const detail = $('detail');
   // The date and heat sit in the panel's header line, so they stay in view while the list scrolls.
-  $('dayHead').replaceChildren(el('b', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`), el('span', { className: 'tag', textContent: HEAT_WORD[heatOf(cell?.load || 0)] }));
+  $('dayHead').replaceChildren(el('b', {}, `${day === today ? 'Today, ' : ''}${fmtLong(keyDate(day))}`), el('span', { className: 'tag', textContent: HEAT_WORDS[heatOf(cell?.load || 0)] }));
   detail.replaceChildren();
   if (!cell) { detail.append(el('div', { className: 'mut', textContent: 'Nothing due or building up.' })); return; }
   const ul = el('ul');
@@ -806,6 +806,7 @@ function renderSettings(settings, snapshot) {
 }
 
 async function saveSetting(patch) {
+  if (data) data.s.settings = { ...data.s.settings, ...patch }; // redraws read this, not storage
   const { settings = {} } = await chrome.storage.local.get('settings');
   await chrome.storage.local.set({ settings: { ...settings, ...patch } });
 }
@@ -866,10 +867,11 @@ $('themeCycle').addEventListener('click', async () => {
   const cur = await syncThemeLabel();
   const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
   await savePref('theme', next);
-  syncThemeLabel();
   document.querySelectorAll('#theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === next)));
 });
 syncThemeLabel();
+// The theme can also change from the control in Settings (theme.js).
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.theme) syncThemeLabel(); });
 $('setEvery').addEventListener('change', (e) => saveSetting({ intervalMin: Number(e.target.value) }));
 // Bulk resets ask first: they undo many choices at once.
 let pendingReset = null;
@@ -894,7 +896,7 @@ $('resetDismissed').addEventListener('click', () => askReset('restore-all'));
 $('resetOverrides').addEventListener('click', () => askReset('reset-all'));
 $('resetCancel').addEventListener('click', closeReset);
 $('resetGo').addEventListener('click', () => { const a = pendingReset; closeReset(); if (a) choose(a); });
-chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes.snapshot || changes.log || changes.syllabus || changes.choices)) load(); });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes.snapshot || changes.log || changes.syllabus || changes.choices || changes.state)) load(); });
 
 // ---------- updates ----------
 // A note in the top bar when GitHub has a newer release, and the version line in Settings with a
