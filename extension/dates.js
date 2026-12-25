@@ -217,7 +217,18 @@ export function extractCandidates(text, opts = {}) {
 }
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'for', 'due', 'by', 'at', 'in', 'on', 'to', 'pm', 'am', 'assignment', 'upload', 'submit', 'submission']);
-const tokens = (s) => new Set(String(s).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w)));
+// Matching compares every candidate with every Canvas item, so each title is split only once.
+const tokenCache = new Map();
+const TOKEN_CACHE_MAX = 20000;
+function tokens(s) {
+  let t = tokenCache.get(s);
+  if (!t) {
+    if (tokenCache.size >= TOKEN_CACHE_MAX) tokenCache.clear();
+    t = new Set(String(s).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w)));
+    tokenCache.set(s, t);
+  }
+  return t;
+}
 
 export function similarity(a, b) {
   const x = tokens(a);
@@ -233,6 +244,7 @@ export function matchesCanvas(cand, items) {
   const t = new Date(cand.dueAt).getTime();
   return items.some((i) => {
     const gap = Math.abs(new Date(i.dueAt).getTime() - t);
+    if (gap > 7 * DAY) return false; // no title match counts this far apart
     const sim = similarity(cand.title, i.title);
     return (gap <= 1.5 * DAY && sim >= 0.34) || (gap <= 7 * DAY && sim >= 0.8);
   });
