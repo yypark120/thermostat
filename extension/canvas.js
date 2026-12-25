@@ -184,6 +184,7 @@ export function buildPlannerItems(planner, courses, assignmentIds, base = BASE) 
     out.push({
       id: `${p.course_id}:p-${p.plannable_type}-${p.plannable_id}`,
       source: 'planner',
+      ...(pl.assignment_id ? { assignmentId: pl.assignment_id } : {}),
       courseId: p.course_id,
       course: names.get(p.course_id),
       title,

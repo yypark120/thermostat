@@ -39,7 +39,7 @@
   --c1: #f6d9b4; --c2: #fff2e0; --c3: #1a0c02; --c4: #1a0600;
   --shadow: 0 1px 0 rgba(255, 255, 255, .025) inset, 0 1px 2px rgba(0, 0, 0, .5), 0 16px 34px -18px rgba(0, 0, 0, .8);
   --shadow-sheet: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 30px 80px -20px rgba(0, 0, 0, .9);
-  --grain: .16; --grain-blend: screen; --seg-on: rgba(255, 255, 255, .1); --nav-on: rgba(255, 255, 255, .065); --glow-k: .38; --hl: rgba(255, 255, 255, .04); --lift: none; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23f3f0ea' stroke-opacity='.66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
+  --grain: .16; --grain-blend: screen; --seg-on: rgba(255, 255, 255, .1); --nav-on: rgba(255, 255, 255, .065); --glow-k: .38; --hl: rgba(255, 255, 255, .04); --lift: 0 0 transparent; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23f3f0ea' stroke-opacity='.66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
 :root[data-theme="dark"] {
   --ink: #f3f0ea; --bg: #111110; --panel: #1a1918; --panel2: #222120; --sheen: rgba(255, 255, 255, .025);
   --text: rgba(243, 240, 234, .94); --text2: rgba(243, 240, 234, .8); --gray: rgba(243, 240, 234, .66);
@@ -50,7 +50,7 @@
   --c1: #f6d9b4; --c2: #fff2e0; --c3: #1a0c02; --c4: #1a0600;
   --shadow: 0 1px 0 rgba(255, 255, 255, .025) inset, 0 1px 2px rgba(0, 0, 0, .5), 0 16px 34px -18px rgba(0, 0, 0, .8);
   --shadow-sheet: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 30px 80px -20px rgba(0, 0, 0, .9);
-  --grain: .16; --grain-blend: screen; --seg-on: rgba(255, 255, 255, .1); --nav-on: rgba(255, 255, 255, .065); --glow-k: .38; --hl: rgba(255, 255, 255, .04); --lift: none; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23f3f0ea' stroke-opacity='.66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --grain: .16; --grain-blend: screen; --seg-on: rgba(255, 255, 255, .1); --nav-on: rgba(255, 255, 255, .065); --glow-k: .38; --hl: rgba(255, 255, 255, .04); --lift: 0 0 transparent; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23f3f0ea' stroke-opacity='.66' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 /* Accessibility: palettes that never rely on hue alone. Each ramp changes lightness steadily, so it
@@ -228,7 +228,7 @@ input[type="range"] { accent-color: var(--on); width: 170px; min-height: 0; padd
 .sparkcap { display: flex; justify-content: space-between; margin-top: 6px; }
 .nextup { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nextup > .k { font: 600 16px/1.2 var(--ui); color: var(--text); margin-bottom: 4px; display: block; }
-.nu { padding: 8px 0; border-top: 1px solid var(--line2); } .nu:first-of-type { border-top: 0; }
+.nu { padding: 8px 0; border-top: 1px solid var(--line2); } .k + .nu { border-top: 0; }
 .nu .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nu .m { color: var(--gray); font-size: 14px; } .nu .m .tm { font-weight: 600; color: var(--text2); }
 

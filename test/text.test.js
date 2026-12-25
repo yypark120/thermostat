@@ -60,3 +60,7 @@ test('pdfItemsToLines groups by line, orders left to right, and turns wide gaps 
   ];
   assert.deepEqual(pdfItemsToLines(items), ['Syllabus', 'Homework 2\tSep 18\t5%', 'Midterm exam']);
 });
+
+test('a numeric entity past the end of Unicode is left as written', () => {
+  assert.equal(htmlToText('a &#99999999; b &#x110000; c &#x41; &#66;'), 'a &#99999999; b &#x110000; c A B');
+});

@@ -1,5 +1,5 @@
 // Numbers behind the gauge and the thermograph. Pure functions, so they can be tested.
-import { addDays } from './score.js';
+import { addDays, weekKeyOf } from './score.js';
 
 // One entry per calendar day from `from` to `to` (inclusive), with the day's estimated load.
 export function dailySeries(daily, from, to) {
@@ -9,6 +9,15 @@ export function dailySeries(daily, from, to) {
     out.push({ day: d, load: c ? c.load : 0, count: c ? c.items.length : 0 });
   }
   return out;
+}
+
+// The dashboard's series: whole weeks around all the work, and always the next 14 days.
+export function termSeries(daily, today) {
+  const keys = [...daily.keys()].sort();
+  if (!keys.length) return [];
+  const end = addDays(weekKeyOf(keys[keys.length - 1]), 6);
+  const ahead = addDays(today, 13);
+  return dailySeries(daily, weekKeyOf(keys[0] < today ? keys[0] : today), end > ahead ? end : ahead);
 }
 
 // 0-100: the load of the 7 days starting today, against the heaviest 7 days in the series.

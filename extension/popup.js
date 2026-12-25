@@ -45,16 +45,17 @@ async function main() {
   }
 
   // Temperature and graph.
-  const m = mini || { index: 0, word: 'Clear', phrase: '', spark: [], over: [] };
+  const m = mini || { index: 0, word: 'No data', phrase: 'Nothing loaded yet.', spark: [], over: [] };
+  const empty = !m.fetchedAt; // no successful refresh yet, so there is no temperature to show
   const spark = el('div', { className: 'spark', ariaHidden: 'true' });
   m.spark.forEach((s, i) => { const b = el('i', { className: `l${s.lvl}${i === 0 ? ' now' : ''}` }); b.style.height = `${Math.max(8, Math.round(s.h * 100))}%`; b.style.setProperty('--c', String(i)); spark.append(b); });
   const flag = !m.over.length ? '' : m.over.length === 1 ? `Over ${m.limit}° on ${longDay(m.over[0])}` : `Over ${m.limit}° on ${plural(m.over.length, 'day')}, first ${longDay(m.over[0])}`;
   body.append(el('div', { className: 'panel temp' },
     el('div', { className: 'row' },
-      el('span', { className: 'num', textContent: `${m.index}°` }),
-      el('span', { className: 'what' }, el('b', { textContent: m.phrase || m.word }), el('small', { textContent: `${m.word} · next 7 days` }))),
-    spark,
-    el('div', { className: 'sparkcap k' }, el('span', { textContent: 'Today' }), el('span', { textContent: '2 weeks' })),
+      el('span', { className: 'num', textContent: empty ? '–' : `${m.index}°` }),
+      el('span', { className: 'what' }, el('b', { textContent: m.phrase || m.word }), el('small', { textContent: empty ? m.word : `${m.word} · next 7 days` }))),
+    empty ? '' : spark,
+    empty ? '' : el('div', { className: 'sparkcap k' }, el('span', { textContent: 'Today' }), el('span', { textContent: '2 weeks' })),
     flag ? el('div', { className: 'flag', textContent: flag }) : null));
 
   // Filter out the missing update note: DOM append() would print a null as the text "null".

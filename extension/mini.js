@@ -91,9 +91,11 @@
     const lvl = LEVEL(mini.index);
     host.dataset.level = String(lvl);
     const flag = mini.conflicts > 0 || mini.status === 'needs-login' || mini.status === 'error' || mini.status === 'needs-permission';
-    pill.innerHTML = `${dial(mini.index, 30)}<span class="num">${mini.index}°</span><span class="word">${esc(mini.phrase || mini.word)}</span>${flag ? '<span class="flag" aria-hidden="true"></span>' : ''}`;
+    const empty = !mini.fetchedAt; // no successful refresh yet, so there is no temperature to show
+    const temp = empty ? '–' : `${mini.index}°`;
+    pill.innerHTML = `${dial(mini.index, 30)}<span class="num">${temp}</span><span class="word">${esc(mini.phrase || mini.word)}</span>${flag ? '<span class="flag" aria-hidden="true"></span>' : ''}`;
     host.style.top = `${pillTop(pos.v, pill.offsetHeight || 46)}px`;
-    pill.setAttribute('aria-label', `Heat index ${mini.index} degrees, ${mini.word}${mini.conflicts ? `, ${plural(mini.conflicts, 'date')} to check` : ''}. ${open ? 'Close' : 'Open'} Thermostat summary`);
+    pill.setAttribute('aria-label', `${empty ? mini.phrase : `Heat index ${mini.index} degrees, ${mini.word}`}${mini.conflicts ? `, ${plural(mini.conflicts, 'date')} to check` : ''}. ${open ? 'Close' : 'Open'} Thermostat summary`);
     pill.setAttribute('aria-expanded', String(open));
     pill.title = `Thermostat · ${checked(mini.fetchedAt)} · drag to move`;
     card.hidden = !open;
@@ -128,7 +130,7 @@
     const bars = mini.spark.map((s, i) => `<i class="l${s.lvl}${i === 0 ? ' now' : ''}" style="height:${Math.max(8, Math.round(s.h * 100))}%" title="${esc(longDay(s.day))}: ${plural(s.count, 'item')}"></i>`).join('');
     const next = mini.next.length
       ? mini.next.map((n) => `<li><a ${n.url ? `href="${esc(n.url)}"` : ''} class="t">${esc(n.title)}</a><span class="m">${esc(n.course)} · ${esc(when(n.dueAt))}</span></li>`).join('')
-      : '<li class="m">Nothing due.</li>';
+      : `<li class="m">${mini.fetchedAt ? 'Nothing due.' : 'Nothing loaded yet.'}</li>`;
     const rows = [];
     if (mini.over.length) rows.push(`<div class="row hot"><span>Over your limit (${mini.limit}°)</span><b>${plural(mini.over.length, 'day')} · ${esc(longDay(mini.over[0]))}</b></div>`);
     if (mini.conflicts) rows.push(`<button class="row act" data-act="check"><span>Dates to check</span><b>${mini.conflicts} →</b></button>`);
@@ -141,8 +143,8 @@
         <button class="ic" data-act="close" aria-label="Close" title="Close">${'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</button>
       </header>
       <div class="hero">
-        <div class="big"><span class="num">${mini.index}°</span><span class="scale" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, mini.index))}%"></i></span></div>
-        <div><div class="phrase">${esc(mini.phrase || mini.word)}</div><div class="k">${esc(mini.word)} · next 7 days</div></div>
+        <div class="big"><span class="num">${mini.fetchedAt ? `${mini.index}°` : '–'}</span><span class="scale" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, mini.index))}%"></i></span></div>
+        <div><div class="phrase">${esc(mini.phrase || mini.word)}</div><div class="k">${esc(mini.word)}${mini.fetchedAt ? ' · next 7 days' : ''}</div></div>
       </div>
       ${mini.spark.length ? `<div class="spark" aria-hidden="true">${bars}</div><div class="k sparkk"><span>Today</span><span>2 weeks</span></div>` : ''}
       ${statusHTML()}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint, heatPhrase, HEAT_PHRASES } from '../extension/heat.js';
+import { dailySeries, heatIndex, heatWord, setpointLoad, monotonePath, daysOverSetpoint, heatPhrase, HEAT_PHRASES, termSeries } from '../extension/heat.js';
 
 const daily = new Map([
   ['2026-10-05', { load: 10, items: [{}] }],
@@ -52,4 +52,13 @@ test('heatPhrase picks a line for the level and keeps it for the day', () => {
   assert.ok(HEAT_PHRASES[4].includes(heatPhrase(90, '2026-12-12')));
   assert.ok(HEAT_PHRASES[1].includes(heatPhrase(10, '2026-12-12')));
   assert.equal(heatPhrase(90, '2026-12-12'), heatPhrase(95, '2026-12-12'));
+});
+
+test('the dashboard series always reaches 14 days ahead', () => {
+  const today = '2026-12-24';
+  for (const day of ['2026-12-28', '2026-11-20']) {
+    const series = termSeries(new Map([[day, { load: 1, items: [{}] }]]), today);
+    assert.equal(series.filter((s) => s.day >= today && s.day <= '2027-01-06').length, 14, day);
+  }
+  assert.deepEqual(termSeries(new Map(), today), []);
 });

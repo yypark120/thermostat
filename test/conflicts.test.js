@@ -113,3 +113,17 @@ test('extractChanges reads "moved from X to Y", weekday deadlines and ignores pl
   assert.deepEqual(extractChanges('Reminder: project report due Nov 4', o), []);
   assert.deepEqual(extractChanges('Office hours moved to Tuesday', o), []);
 });
+
+test('a date the student already chose is not labelled as Canvas', () => {
+  const canvasDueAt = new Date(2026, 9, 20, 14).toISOString();
+  const chosen = new Date(2026, 9, 22, 14).toISOString();
+  const [c] = computeConflicts({
+    items: [{ id: '1:9', courseId: 1, title: 'Midterm Exam', dueAt: canvasDueAt }],
+    courses: [{ id: 1, name: 'SI 100' }],
+    overrides: { '1:9': { dueAt: chosen, canvasDueAt, reason: 'syllabus' } },
+    syllabus: { 1: { announcements: [{ postedAt: '2026-10-10T12:00:00Z', changes: [{ title: 'Midterm exam', dueAt: new Date(2026, 9, 25, 14).toISOString(), confidence: 'high' }] }] } },
+  });
+  assert.equal(c.right.label, 'Your choice');
+  assert.equal(c.right.dueAt, chosen);
+  assert.equal(c.apply.canvasDueAt, canvasDueAt);
+});
