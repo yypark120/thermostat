@@ -2,6 +2,16 @@
 
 ## 2.0.3 (2026-12-24)
 
+- The syllabus scan reads several Canvas pages and files at once. In tests against a simulated Canvas, setup scanned about six times faster.
+- If the connection drops during a rescan, saved syllabus sources and dates are kept, and the course is tried again later.
+- Course loading now paces itself to Canvas's request limit, so accounts with many courses don't lose some of them to refused requests. It can take longer when most of the limit is already used.
+- Background refresh reads course announcements a few at a time.
+- A course that fails to load keeps its items, so they aren't announced as new later, and its graded quizzes aren't duplicated.
+- A slow syllabus re-read or refresh no longer overwrites files you uploaded or choices you saved in the meantime.
+- Redrawing Settings no longer brings back old values, which could make course hours you had entered disappear.
+- A postponed syllabus scan now resumes, the Syllabi step shows load errors, and ticking an "already in Canvas" date adds it.
+- Before the first successful refresh, the popup and the Canvas pill show a dash and the reason instead of "0° Clear".
+- The heat index reading no longer overlaps the Peak row on narrow cards, and the "Hours a week" subtitle wraps instead of being cut off.
 - Chrome Web Store installs no longer check GitHub for new versions. Chrome updates them.
 
 ## 2.0.2 (2026-12-13)
