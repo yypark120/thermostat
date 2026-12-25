@@ -6,6 +6,7 @@ import { dailySeries, daysOverSetpoint } from './heat.js';
 import { computeConflicts } from './conflicts.js';
 import { buildMini } from './summary.js';
 import { compareVersions, latestRelease } from './updates.js';
+import { politeFetch } from './limit.js';
 
 const ALARM = 'thermostat-refresh';
 const PERIOD_MIN = 30;
@@ -220,13 +221,15 @@ async function runRefresh() {
     // announcements. The first run records what exists without alerting about it.
     const { syllabus: known = {} } = await chrome.storage.local.get('syllabus');
     const announced = new Map();
-    for (const c of snap.courses) {
+    // A few courses at a time, waiting out Canvas rate limits.
+    const get = politeFetch(fetch);
+    await Promise.all(snap.courses.map(async (c) => {
       try {
-        announced.set(c.id, await fetchAnnouncementChanges(fetch, c, known[c.id]?.announcements || []));
+        announced.set(c.id, await fetchAnnouncementChanges(get, c, known[c.id]?.announcements || []));
       } catch (e) {
         if (e instanceof AuthError) throw e;
       }
-    }
+    }));
     // Read again after the slow fetches, so uploads and choices saved meanwhile are not undone.
     const store = await chrome.storage.local.get(['syllabus', 'overrides', 'dismissed', 'seenConflicts', 'seenHot']);
     const syllabus = store.syllabus || {};
