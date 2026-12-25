@@ -26,11 +26,10 @@ def centered(d, W, y, text, f, fill, tracking=0):
         x += w + tracking
 
 
-def window(shot, width, label, crop=None):
+def window(shot, width, label, crop):
     """A light browser window: title bar with three dots and a centered address pill."""
     img = Image.open(HERE / shot).convert("RGB")
-    if crop:
-        img = img.crop(crop)
+    img = img.crop(crop)
     bar = 44
     scale = width / img.width
     img = img.resize((width, round(img.height * scale)), Image.LANCZOS)

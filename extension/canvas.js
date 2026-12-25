@@ -86,7 +86,6 @@ export function buildItems(course, assignments, groups) {
         title: a.name,
         dueAt: a.due_at,
         points: a.points_possible ?? 0,
-        countable: countable(a),
         group: groupName.get(a.assignment_group_id) || '',
         weightPct: round2(weightPct),
         kind: classify(a.name, a.submission_types || []),
@@ -188,6 +187,7 @@ export function buildPlannerItems(planner, courses, assignmentIds, base = BASE) 
     out.push({
       id: `${p.course_id}:p-${p.plannable_type}-${p.plannable_id}`,
       source: 'planner',
+      ...(pl.assignment_id ? { assignmentId: pl.assignment_id } : {}),
       courseId: p.course_id,
       course: names.get(p.course_id),
       title,

@@ -149,8 +149,6 @@ async function checkUpdates({ remote = false, force = false } = {}) {
     running,
     status: !latest ? 'unknown' : compareVersions(latest.version, running) > 0 ? 'available' : 'current',
     latest: latest?.version || '',
-    url: latest?.url || '',
-    zip: latest?.zip || '',
     notified: update?.notified || '',
   };
   if (next.status === 'available' && next.notified !== next.latest) {
@@ -176,10 +174,9 @@ export function refresh() {
 const MINI_FRESH_MS = 10 * 60 * 1000;
 async function syncIfStale() {
   const { snapshot, settings } = await chrome.storage.local.get(['snapshot', 'settings']);
-  if (!settings?.setupDone) return { refreshed: false };
-  if (snapshot?.fetchedAt && Date.now() - snapshot.fetchedAt < MINI_FRESH_MS) return { refreshed: false };
+  if (!settings?.setupDone) return;
+  if (snapshot?.fetchedAt && Date.now() - snapshot.fetchedAt < MINI_FRESH_MS) return;
   await refresh();
-  return { refreshed: true };
 }
 
 async function runRefresh() {
@@ -199,11 +196,16 @@ async function runRefresh() {
     const prev = snapshot?.version === SNAPSHOT_VERSION && sameCourses ? snapshot.items : null;
 
     // Courses that failed to load keep their previous assignments, and a failed planner call
-    // keeps the previous planner items, so a hiccup never shows up as "removed".
-    const kept = prev
-      ? prev.filter((i) => (i.source === 'planner' ? !snap.plannerOk : snap.failedCourseIds.includes(i.courseId)))
-      : [];
-    const items = [...snap.items, ...kept];
+    // keeps the previous planner items, so a hiccup never shows up as "removed". This holds even
+    // when there is nothing to compare against (a new course selection or snapshot version).
+    const before = snapshot?.items || [];
+    const tracked = new Set(snap.courses.map((c) => c.id));
+    const failed = new Set(snap.failedCourseIds);
+    const kept = before.filter((i) => tracked.has(i.courseId) && (i.source === 'planner' ? !snap.plannerOk : failed.has(i.courseId)));
+    // While a course's assignments are missing, the planner's copies of its graded quizzes and
+    // discussions look new. Only keep the ones that were already listed on their own.
+    const had = new Set(before.map((i) => i.id));
+    const items = [...snap.items.filter((i) => !(i.assignmentId && failed.has(i.courseId) && !had.has(i.id))), ...kept];
 
     let changes = [];
     if (prev) {
@@ -217,18 +219,23 @@ async function runRefresh() {
 
     // Announcements that move a date, then every disagreement between Canvas, the syllabus and
     // announcements. The first run records what exists without alerting about it.
-    const store = await chrome.storage.local.get(['syllabus', 'overrides', 'dismissed', 'seenConflicts', 'seenHot']);
-    const syllabus = store.syllabus || {};
+    const { syllabus: known = {} } = await chrome.storage.local.get('syllabus');
+    const announced = new Map();
     // A few courses at a time, waiting out Canvas rate limits.
     const get = politeFetch(fetch);
     await Promise.all(snap.courses.map(async (c) => {
-      const st = syllabus[c.id] || { sources: [], candidates: [], decisions: {} };
       try {
-        syllabus[c.id] = { ...st, announcements: await fetchAnnouncementChanges(get, c, st.announcements || []) };
+        announced.set(c.id, await fetchAnnouncementChanges(get, c, known[c.id]?.announcements || []));
       } catch (e) {
         if (e instanceof AuthError) throw e;
       }
     }));
+    // Read again after the slow fetches, so uploads and choices saved meanwhile are not undone.
+    const store = await chrome.storage.local.get(['syllabus', 'overrides', 'dismissed', 'seenConflicts', 'seenHot']);
+    const syllabus = store.syllabus || {};
+    for (const [id, announcements] of announced) {
+      syllabus[id] = { ...(syllabus[id] || { sources: [], candidates: [], decisions: {} }), announcements };
+    }
     const conflicts = computeConflicts({ items, syllabus, courses: snap.courses, overrides: store.overrides || {}, dismissed: store.dismissed || [] }).filter((c) => !c.resolved);
     const seenBefore = new Set(store.seenConflicts || []);
     const fresh = store.seenConflicts ? conflicts.filter((c) => !seenBefore.has(c.id)) : [];
@@ -280,7 +287,8 @@ function notify(changes, fresh = [], hot = [], limit = 70) {
     return s;
   });
   lines.unshift(...conflictLines, ...hotLines);
-  if (total > 3) lines.push(`and ${total - 3} more`);
+  const more = total - lines.length;
+  if (more > 0) lines.push(`and ${more} more`);
   chrome.notifications.create('', {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
