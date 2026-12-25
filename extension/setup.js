@@ -168,6 +168,8 @@ function stepCourses() {
 // ---------- 3: syllabi ----------
 
 async function scanSyllabi() {
+  // "Do this later" or Back may have been pressed while the courses were still loading.
+  if (S.step !== 2) return;
   S.cancelScan = false; // coming back to this step resumes a scan that was set aside
   if (S.scanning || S.scanned || !S.snap) return;
   S.scanning = true;

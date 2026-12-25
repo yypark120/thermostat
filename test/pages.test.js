@@ -58,6 +58,19 @@ test('setup: a scan set aside with "Do this later" resumes on the way back', asy
   assert.doesNotMatch($('sbody').text, /Waiting/);
 });
 
+test('setup: leaving while the courses are still loading does not start the scan', async () => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  const asked = [];
+  const get = canvas({ asked });
+  const slow = async (url) => { if (new URL(url).pathname === '/api/v1/courses') await held; return get(url); };
+  const { $ } = await openSetup('?step=syllabi', { settings: { selectedCourseIds: [1, 2] } }, slow);
+  button($('nav'), 'Do this later').onclick();
+  release();
+  await settle();
+  assert.deepEqual(asked, []);
+});
+
 test('setup: a course added while the scan runs is read too', async () => {
   let release;
   const held = new Promise((r) => { release = r; });

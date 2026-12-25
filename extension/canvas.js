@@ -1,4 +1,5 @@
 // Canvas API access and normalisation. Pure except for the injected fetch function.
+import { politeFetch } from './limit.js';
 
 export const BASE = 'https://umich.instructure.com';
 export const ORIGIN = `${BASE}/*`;
@@ -115,7 +116,9 @@ export async function checkSession(fetchFn, base = BASE) {
 }
 
 // courseIds (optional Set of ids) limits the fetch to courses the student picked in setup.
-export async function fetchSnapshot(fetchFn, { base = BASE, now = Date.now(), courseIds = null } = {}) {
+export async function fetchSnapshot(fetchFn, { base = BASE, now = Date.now(), courseIds = null, sleep } = {}) {
+  // Two requests per course, all at once, is more than Canvas allows from about six courses up.
+  fetchFn = politeFetch(fetchFn, { sleep });
   const courses = (
     await getAll(fetchFn, `${base}/api/v1/courses?enrollment_state=active&enrollment_type=student&include[]=term&per_page=100`)
   ).filter((c) => c.name && !c.access_restricted_by_date && isCurrent(c, now) && (!courseIds || courseIds.has(c.id)));
