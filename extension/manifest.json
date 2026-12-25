@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Thermostat",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "A heatmap of the work due across all your Canvas courses and syllabi, with an alert when a new assignment makes a week heavier.",
   "permissions": [
     "storage",

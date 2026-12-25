@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.5 (2026-12-24)
+
+- The heat map always includes today, even when all your work is before or after it.
+- When the map is wider than its panel, it opens with today in view instead of at its first week. If you scroll somewhere else, a refresh leaves you there.
+
 ## 2.0.4 (2026-12-24)
 
 - The dashboard loads faster, especially on accounts with many assignments. In a test with 3,000 made-up items and a slowed processor, the first render fell from 6.6 s to 1.7 s.

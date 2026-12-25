@@ -66,7 +66,7 @@ Don't remove the extension to update it: removing it deletes your settings, syll
 
 - **Heat index.** A dial from 0 to 100 for the next seven days. 100 is the heaviest seven days of the term, so the number is relative. The last quarter of the dial is the redline.
 - **Thermograph.** A chart of every day of the term, with a draggable **heat limit**. Thermostat alerts you when a day in the next two weeks goes over it.
-- **Heat map.** One cell per day, sized to fill its panel. Click a day to see what is due.
+- **Heat map.** One cell per day, sized to fill its panel. It always includes today, and when it is too wide to fit, it opens with today in view. Click a day to see what is due.
 - **Dates to check.** Places where Canvas, a syllabus file and an announcement give different dates. For each you can use the other date or keep Canvas's. If a newer announcement already matches Canvas, the difference is marked explained instead.
 - **Hours outside class.** A weekly total across your courses. Thermostat takes the figure a syllabus states ("10–11 hours per week"). If the syllabus gives only credits, it estimates 2 hours per credit, the UM standard. You can set or override each course's hours in Settings.
 - **Readings.** Readings listed in a syllabus schedule are added to the map, due the morning of the class they are for. Turn them off in Settings.

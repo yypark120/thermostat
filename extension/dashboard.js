@@ -43,6 +43,7 @@ let selected = null; // the day key shown in the detail panel
 let scopeSet = false;
 let heatOf = () => 0; // heat level 0-4 for a load, set when the map is drawn
 let firstDraw = true; // entrance animations run once, not on every refresh
+let mapAt = 0; // where the heat map last put its own scroll; anywhere else means the reader moved it
 let seriesCache = null;
 const NS = 'http://www.w3.org/2000/svg';
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -614,6 +615,7 @@ function renderMap(daily) {
   heatOf = level;
   const heat = $('heat');
   const months = $('months');
+  const scrolled = $('map').querySelector('.mapwrap').scrollLeft; // emptying the grid resets it
   heat.replaceChildren();
   heat.classList.toggle('anim', firstDraw);
   months.replaceChildren();
@@ -626,8 +628,10 @@ function renderMap(daily) {
   }
   $('map').querySelector('.mapwrap').hidden = false;
 
-  let day = weekKeyOf(keys[0]);
-  const end = addDays(weekKeyOf(keys[keys.length - 1]), 6);
+  // Today is always on the map, even when every item is before or after it.
+  let day = weekKeyOf(keys[0] < today ? keys[0] : today);
+  const last = keys[keys.length - 1];
+  const end = addDays(weekKeyOf(last > today ? last : today), 6);
   // Cells fill the panel: as large as both the width and the height allow.
   const host = $('map');
   const GAP = 4;
@@ -641,7 +645,6 @@ function renderMap(daily) {
   }
   let col = 0;
   let lastMonth = -1;
-  let hasToday = false;
   for (; day <= end; day = addDays(day, 1)) {
     if (col % 7 === 0) {
       const mid = keyDate(addDays(day, 3)); // month of the week's Thursday
@@ -659,7 +662,6 @@ function renderMap(daily) {
     b.dataset.day = day;
     if (n) b.dataset.n = String(n);
     b.style.setProperty('--c', String(Math.floor((col - 1) / 7)));
-    if (day === today) hasToday = true;
     const thisDay = day; // `day` is shared by the whole loop, so capture this cell's own day
     b.addEventListener('click', () => select(thisDay, daily));
     heat.append(b);
@@ -668,7 +670,14 @@ function renderMap(daily) {
   // systems (Windows showed a few pixels of scroll), so shrink cells until the grid fits for real.
   const wrap = host.querySelector('.mapwrap');
   for (let px = parseFloat(host.style.getPropertyValue('--cell')) || 18; px > 12 && (wrap.scrollWidth > wrap.clientWidth || host.scrollHeight > host.clientHeight); px--) host.style.setProperty('--cell', `${px - 1}px`);
-  if (!selected || !heat.querySelector(`[data-day="${selected}"]`)) selected = daily.has(today) ? today : keys.find((k) => k >= today) || keys[keys.length - 1];
+  // A map wider than its panel shows today, with a third of the width for the weeks before it.
+  if (Math.abs(scrolled - mapAt) > 1) wrap.scrollLeft = scrolled;
+  else if (wrap.scrollWidth > wrap.clientWidth) {
+    const cell = heat.querySelector('.today');
+    wrap.scrollLeft += cell.getBoundingClientRect().left - wrap.getBoundingClientRect().left - wrap.clientWidth / 3;
+    mapAt = wrap.scrollLeft;
+  }
+  if (!selected || !heat.querySelector(`[data-day="${selected}"]`)) selected = daily.has(today) ? today : keys.find((k) => k >= today) || today;
   select(selected, daily);
 }
 
