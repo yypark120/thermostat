@@ -34,7 +34,6 @@ export function extractWorkload(text) {
     const m = line.match(RE_CREDITS);
     if (!m) continue;
     const credits = num((m[1] || m[2]).toLowerCase());
-    if (!(credits >= 1 && credits <= 6)) continue;
     return { low: credits * HOURS_PER_CREDIT, high: credits * HOURS_PER_CREDIT, basis: 'credits', credits, line: line.trim().slice(0, 200) };
   }
   return null;

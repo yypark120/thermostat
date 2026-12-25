@@ -29,8 +29,7 @@
   "commands": {
     "open-dashboard": {
       "suggested_key": {
-        "default": "Alt+Shift+T",
-        "mac": "Alt+Shift+T"
+        "default": "Alt+Shift+T"
       },
       "description": "Open Thermostat"
     }

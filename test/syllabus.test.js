@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { discoverSources, syncCourse, parseManual, addManual, isAccepted, mergeSyllabus } from '../extension/syllabus.js';
+import { discoverSources, syncCourse, parseManual, addManual, isAccepted, mergeSyllabus, mergeRescan } from '../extension/syllabus.js';
 import { reply } from './fixtures.js';
 
 const course = { id: 7, name: 'SI 100', termStart: '2026-08-25T04:00:00Z', termEnd: '2026-12-22T05:00:00Z' };
@@ -150,4 +150,30 @@ test('a candidate that disagrees with Canvas is not added by default', () => {
   const canvas = [{ title: 'Midterm Exam', dueAt: new Date(2026, 9, 20, 14).toISOString() }];
   assert.equal(isAccepted(c, {}, canvas), false);
   assert.equal(isAccepted(c, { m: true }, canvas), true);
+});
+
+test('a good upload clears the error from a failed one', () => {
+  const out = addManual({ error: 'Use a PDF', sources: [], candidates: [] }, { source: { key: 'k', kind: 'manual' }, candidates: [] });
+  assert.equal('error' in out, false);
+});
+
+test('ticking a date flagged "already in Canvas" adds it; an older plain tick stays hidden', () => {
+  const items = [{ id: '7:1', courseId: 7, title: 'Midterm Exam', dueAt: new Date(2026, 9, 20, 14).toISOString() }];
+  const cand = { id: 'm', title: 'Midterm exam', dueAt: new Date(2026, 9, 20, 12).toISOString(), kind: 'exam', confidence: 'high' };
+  const merged = (tick) => mergeSyllabus(items, { 7: { candidates: [cand], decisions: { m: tick } } }, [{ id: 7, name: 'SI 100' }]).length;
+  assert.equal(merged('force'), 2);
+  assert.equal(merged(true), 1);
+  assert.equal(merged(false), 1);
+});
+
+test('a rescan keeps uploads, choices and announcements saved while it ran', () => {
+  const src = (key, kind = 'html') => ({ key, kind });
+  const before = { sources: [src('a')], candidates: [{ id: '1', sourceKey: 'a' }], decisions: {}, announcements: [] };
+  const scanned = { sources: [src('a')], candidates: [{ id: '2', sourceKey: 'a' }], decisions: {}, announcements: [] };
+  const latest = { ...before, sources: [src('a'), src('u', 'manual')], candidates: [...before.candidates, { id: '3', sourceKey: 'u' }], decisions: { 3: false }, announcements: [{ id: 'n' }] };
+  const out = mergeRescan(before, scanned, latest);
+  assert.deepEqual(out.candidates.map((c) => c.id), ['2', '3']);
+  assert.deepEqual(out.sources.map((s) => s.key), ['a', 'u']);
+  assert.deepEqual(out.decisions, { 3: false });
+  assert.deepEqual(out.announcements, [{ id: 'n' }]);
 });
